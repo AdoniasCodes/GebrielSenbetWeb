@@ -3,7 +3,7 @@
 // Shared account-creation logic used by BOTH the admin users endpoint
 // (api/admin/users/index.php) and the staff/dept-head roster endpoint
 // (api/staff/roster.php). Creating a person here always makes the canonical
-// `users` row and — for teacher/student roles — the linked `people` row plus
+// `users` row and, for teacher/student roles, the linked `people` row plus
 // the role profile row, in a single flow. The caller owns the transaction.
 //
 // Also provides the per-user department-assignment notification writer, so both
@@ -34,9 +34,13 @@ function create_person_account(\PDO $pdo, array $input): array {
     if ($roleName === '' || $email === '') {
         throw new PersonAccountError('role and email are required', 422);
     }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new PersonAccountError('That email address is not valid', 422);
 
     $supplied = isset($input['password']) && $input['password'] !== '' ? (string)$input['password'] : null;
+    if ($supplied !== null && strlen($supplied) < 8) throw new PersonAccountError('Password must be at least 8 characters', 422);
     $password = $supplied ?? Password::generate(12);
+    $dob = trim((string)($input['date_of_birth'] ?? '')) ?: null;
+    if ($dob !== null && !valid_date($dob)) throw new PersonAccountError('date_of_birth must be a real date (YYYY-MM-DD)', 422);
 
     $roleStmt = $pdo->prepare('SELECT id FROM roles WHERE name = ? LIMIT 1');
     $roleStmt->execute([$roleName]);
@@ -62,11 +66,11 @@ function create_person_account(\PDO $pdo, array $input): array {
         $guardian = trim((string)($input['guardian_name'] ?? ''));
         $phone    = trim((string)($input['phone'] ?? ''));
         $address  = trim((string)($input['address'] ?? ''));
-        $ip = $pdo->prepare('INSERT INTO people (user_id, first_name, last_name) VALUES (?, ?, ?)');
-        $ip->execute([$userId, $first, $last]);
+        $ip = $pdo->prepare('INSERT INTO people (user_id, first_name, last_name, phone, address, date_of_birth) VALUES (?, ?, ?, ?, ?, ?)');
+        $ip->execute([$userId, $first, $last, $phone ?: null, $address ?: null, $dob]);
         $personId = (int)$pdo->lastInsertId();
-        $is = $pdo->prepare('INSERT INTO students (user_id, person_id, first_name, last_name, guardian_name, phone, address) VALUES (?, ?, ?, ?, ?, ?, ?)');
-        $is->execute([$userId, $personId, $first, $last, $guardian, $phone, $address]);
+        $is = $pdo->prepare('INSERT INTO students (user_id, person_id, first_name, last_name, guardian_name, phone, address, date_of_birth) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $is->execute([$userId, $personId, $first, $last, $guardian, $phone, $address, $dob]);
         $profileId = (int)$pdo->lastInsertId();
     } elseif ($roleName === 'teacher') {
         $first = trim((string)($input['first_name'] ?? ''));
@@ -74,8 +78,8 @@ function create_person_account(\PDO $pdo, array $input): array {
         if ($first === '' || $last === '') { throw new PersonAccountError('first_name and last_name required for teacher', 422); }
         $phone = trim((string)($input['phone'] ?? ''));
         $bio   = isset($input['bio']) ? (string)$input['bio'] : null;
-        $ip = $pdo->prepare('INSERT INTO people (user_id, first_name, last_name) VALUES (?, ?, ?)');
-        $ip->execute([$userId, $first, $last]);
+        $ip = $pdo->prepare('INSERT INTO people (user_id, first_name, last_name, phone) VALUES (?, ?, ?, ?)');
+        $ip->execute([$userId, $first, $last, $phone ?: null]);
         $personId = (int)$pdo->lastInsertId();
         $it = $pdo->prepare('INSERT INTO teachers (user_id, person_id, first_name, last_name, phone, bio) VALUES (?, ?, ?, ?, ?, ?)');
         $it->execute([$userId, $personId, $first, $last, $phone, $bio]);
@@ -109,6 +113,95 @@ function create_person_account(\PDO $pdo, array $input): array {
     ];
 }
 
+/** True for a real calendar date in YYYY-MM-DD form (rejects 2026-02-31). */
+function valid_date(string $d): bool {
+    return (bool)preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+}
+
+/**
+ * One human can hold a people row plus a student and/or teacher row, each with
+ * its own copy of the name and contact details. Call after ANY edit to push the
+ * people row (the master copy) into the other two.
+ */
+function sync_person_profiles(\PDO $pdo, int $personId): void {
+    $pdo->prepare('UPDATE students s JOIN people p ON p.id = s.person_id
+                      SET s.first_name = p.first_name, s.last_name = p.last_name, s.phone = p.phone,
+                          s.address = p.address, s.date_of_birth = p.date_of_birth
+                    WHERE p.id = ?')->execute([$personId]);
+    $pdo->prepare('UPDATE teachers t JOIN people p ON p.id = t.person_id
+                      SET t.first_name = p.first_name, t.last_name = p.last_name, t.phone = p.phone
+                    WHERE p.id = ?')->execute([$personId]);
+}
+
+/** A student or teacher login is useless without its profile row; create or revive it. */
+function ensure_role_profile(\PDO $pdo, int $personId, int $userId, string $role): void {
+    $table = ['student' => 'students', 'teacher' => 'teachers'][$role] ?? null;
+    if (!$table) return;
+    $st = $pdo->prepare("SELECT id FROM $table WHERE person_id = ? OR user_id = ? LIMIT 1");
+    $st->execute([$personId, $userId]);
+    if ($id = $st->fetchColumn()) {
+        $pdo->prepare("UPDATE $table SET user_id = ?, person_id = ?, is_archived = 0, archived_at = NULL WHERE id = ?")
+            ->execute([$userId, $personId, $id]);
+    } else {
+        $pdo->prepare("INSERT INTO $table (user_id, person_id, first_name, last_name) SELECT ?, id, first_name, last_name FROM people WHERE id = ?")
+            ->execute([$userId, $personId]);
+    }
+    sync_person_profiles($pdo, $personId);
+}
+
+/** Stops an admin locking themselves or the whole school out. */
+function assert_login_removable(\PDO $pdo, int $userId): void {
+    if ($userId === (int)($_SESSION['user_id'] ?? 0)) {
+        throw new PersonAccountError('You cannot remove or change the role of your own account', 409);
+    }
+    $st = $pdo->prepare("SELECT (SELECT r.name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ? AND u.is_archived = 0) = 'admin'
+                            AND (SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.name = 'admin' AND u.is_archived = 0) < 2");
+    $st->execute([$userId]);
+    if ($st->fetchColumn()) throw new PersonAccountError('This is the last admin account', 409);
+}
+
+/** Rows that belong to a person or login: table => condition on ? (user id) and ? (person id). */
+const PERSON_OWNED = [
+    'people'                      => '(user_id = ? OR id = ?)',
+    'students'                    => '(user_id = ? OR person_id = ?)',
+    'teachers'                    => '(user_id = ? OR person_id = ?)',
+    'student_guardians'           => '(user_id = ? OR user_id = (SELECT user_id FROM people WHERE id = ?))',
+    'student_class_assignments'   => 'student_id IN (SELECT id FROM students WHERE user_id = ? OR person_id = ?)',
+    'teacher_subject_assignments' => 'teacher_id IN (SELECT id FROM teachers WHERE user_id = ? OR person_id = ?)',
+    'department_memberships'      => 'person_id IN (SELECT id FROM people WHERE user_id = ? OR id = ?)',
+    'users'                       => '(id = ? OR id = (SELECT user_id FROM people WHERE id = ?))',
+];
+
+/**
+ * Archive a human everywhere at once: login, profile, enrolment, teaching and
+ * department roles. All rows get the same archived_at, which is how
+ * restore_person_account() knows exactly which ones to bring back.
+ * Caller owns the transaction. Pass 0 for whichever id is unknown.
+ */
+function archive_person_account(\PDO $pdo, int $userId, int $personId): void {
+    $now = date('Y-m-d H:i:s');
+    foreach (PERSON_OWNED as $table => $cond) {
+        $pdo->prepare("UPDATE $table SET is_archived = 1, archived_at = ? WHERE is_archived = 0 AND $cond")
+            ->execute([$now, $userId, $personId]);
+    }
+}
+
+/** Undo archive_person_account(). Things archived separately stay archived. */
+function restore_person_account(\PDO $pdo, int $userId): void {
+    $st = $pdo->prepare('SELECT u.archived_at, p.id AS person_id FROM users u LEFT JOIN people p ON p.user_id = u.id WHERE u.id = ? AND u.is_archived = 1');
+    $st->execute([$userId]);
+    if (!$row = $st->fetch()) return;
+    foreach (PERSON_OWNED as $table => $cond) {
+        // IGNORE: a newer active row for the same link wins over the old one.
+        $pdo->prepare("UPDATE IGNORE $table SET is_archived = 0, archived_at = NULL WHERE is_archived = 1 AND archived_at = ? AND $cond")
+            ->execute([$row['archived_at'], $userId, (int)$row['person_id']]);
+    }
+    // Accounts archived before this existed used a separate timestamp per table.
+    foreach (['users' => 'id', 'people' => 'user_id', 'students' => 'user_id', 'teachers' => 'user_id'] as $table => $col) {
+        $pdo->prepare("UPDATE $table SET is_archived = 0, archived_at = NULL WHERE $col = ?")->execute([$userId]);
+    }
+}
+
 /**
  * Human-friendly bilingual department label, e.g. "Choir & Hymns (መዝሙር ክፍል)".
  */
@@ -121,7 +214,7 @@ function department_display_name(array $deptRow): string {
 
 /**
  * Write the per-user "you were assigned to department(s)" notification.
- * Row shape (consumed by the teacher portal — Phase C):
+ * Row shape (consumed by the teacher portal, Phase C):
  *   target_type   = 'user'
  *   target_payload= {"user_id": <teacher's users.id>}
  *   is_public     = 0

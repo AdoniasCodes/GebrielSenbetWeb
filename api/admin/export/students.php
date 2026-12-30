@@ -1,5 +1,5 @@
 <?php
-// api/admin/export/students.php — CSV export of all active students with class assignment
+// api/admin/export/students.php: CSV export of all active students with class assignment
 
 use App\Database;
 use App\Utils\Csrf;
@@ -36,9 +36,9 @@ header('Content-Disposition: attachment; filename="students-' . date('Y-m-d') . 
 $out = fopen('php://output', 'w');
 // BOM so Excel reads UTF-8 (Ge'ez chars) properly
 fwrite($out, "\xEF\xBB\xBF");
-fputcsv($out, ['ID','First name','Last name','Email','Phone','Guardian','Date of birth','Address','Class','Level','Track','Academic year','Status','Created']);
+\App\Utils\Csv::write($out, ['ID','First name','Last name','Email','Phone','Guardian','Date of birth','Address','Class','Level','Track','Academic year','Status','Created']);
 foreach ($rows as $r) {
-    fputcsv($out, [
+    \App\Utils\Csv::write($out, [
         $r['id'], $r['first_name'], $r['last_name'], $r['email'], $r['phone'], $r['guardian_name'],
         $r['date_of_birth'], $r['address'], $r['class_name'], $r['level_name'], $r['track_name'],
         $r['academic_year'], $r['is_archived'] == 1 ? 'archived' : 'active', $r['created_at'],

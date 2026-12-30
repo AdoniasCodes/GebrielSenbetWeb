@@ -34,7 +34,7 @@ require __DIR__ . '/_partials/page-shell.php';
   </div>
   <div>
     <label class="lbl" data-en="Church (optional)" data-am="ቤተክርስቲያን">Church</label>
-    <select id="sessChurch" class="input-field"><option value="">—</option></select>
+    <select id="sessChurch" class="input-field"><option value="">-</option></select>
   </div>
   <button id="openBtn" class="btn-primary" data-en="Open roll-call" data-am="ክፍለ ጊዜ ክፈት">Open roll-call</button>
 </section>
@@ -42,7 +42,7 @@ require __DIR__ . '/_partials/page-shell.php';
 <!-- Roster -->
 <section id="rosterPanel" class="panel hidden">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between flex-wrap gap-3">
-    <h2 class="font-display text-lg text-ink"><span id="rosterTitle">—</span> · <span id="rosterCount" class="text-ink-soft text-sm"></span></h2>
+    <h2 class="font-display text-lg text-ink"><span id="rosterTitle">-</span> · <span id="rosterCount" class="text-ink-soft text-sm"></span></h2>
     <div class="flex items-center gap-2">
       <button id="allPresent" class="btn-ghost" data-en="Mark all present" data-am="ሁሉም ተገኝቷል">Mark all present</button>
       <button id="saveBtn" class="btn-primary" data-en="Save attendance" data-am="መገኘት አስቀምጥ">Save attendance</button>
@@ -62,7 +62,7 @@ require __DIR__ . '/_partials/page-shell.php';
   <div class="table-wrap">
     <table class="data">
       <thead><tr><th data-en="Date" data-am="ቀን">Date</th><th data-en="For" data-am="ለ">For</th><th data-en="Present" data-am="ተገኝቷል">Present</th><th class="text-right">&nbsp;</th></tr></thead>
-      <tbody id="recentBody"><tr><td colspan="4" class="text-center text-ink-soft py-10">—</td></tr></tbody>
+      <tbody id="recentBody"><tr><td colspan="4" class="text-center text-ink-soft py-10">-</td></tr></tbody>
     </table>
   </div>
 </section>
@@ -117,7 +117,7 @@ require __DIR__ . '/_partials/page-shell.php';
     ]);
     classes=c.data||[]; depts=d.data||[]; churches=ch.data||[];
     fillContext();
-    v('sessChurch').innerHTML = '<option value="">—</option>' + churches.map(function(x){return '<option value="'+x.id+'">'+escHtml(x.short_name||x.name)+'</option>';}).join('');
+    v('sessChurch').innerHTML = '<option value="">-</option>' + churches.map(function(x){return '<option value="'+x.id+'">'+escHtml(x.short_name||x.name)+'</option>';}).join('');
   }
 
   async function loadRecent() {
@@ -146,7 +146,7 @@ require __DIR__ . '/_partials/page-shell.php';
       var label = currentSession.context_type==='class'
         ? (function(){ var c=classes.find(function(x){return x.id===currentSession.context_id;}); return c?((c.level_name||'')+' · '+c.name):'Class'; })()
         : (function(){ var d=depts.find(function(x){return x.id===currentSession.context_id;}); return d?(curLang()==='am'?(d.name_am||d.name):d.name):'Department'; })();
-      v('rosterTitle').textContent = label + ' — ' + currentSession.session_date;
+      v('rosterTitle').textContent = label + ' · ' + currentSession.session_date;
       v('rosterPanel').classList.remove('hidden');
       renderRoster();
       v('rosterPanel').scrollIntoView({behavior:'smooth',block:'start'});

@@ -42,7 +42,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">All tracks · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">All tracks · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">

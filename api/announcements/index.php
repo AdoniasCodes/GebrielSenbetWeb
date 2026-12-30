@@ -16,7 +16,7 @@ $pdo = $db->pdo();
 
 $sql = "SELECT id, title, title_am, message, message_am, is_pinned, created_at
         FROM notifications
-        WHERE is_archived = 0 AND is_public = 1
+        WHERE is_archived = 0 AND is_public = 1 AND (expires_at IS NULL OR expires_at >= CURDATE())
         ORDER BY is_pinned DESC, created_at DESC
         LIMIT $limit";
 $rows = $pdo->query($sql)->fetchAll();

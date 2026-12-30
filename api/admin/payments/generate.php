@@ -1,5 +1,5 @@
 <?php
-// api/admin/payments/generate.php — bulk-create payment rows for a term using its default_tuition.
+// api/admin/payments/generate.php: bulk-create payment rows for a term using its default_tuition.
 // Optional: scope to a class. Skips students who already have a non-archived payment row for that term.
 // Body: { term_id, class_id?, amount? }  (amount overrides term default if provided)
 
@@ -34,7 +34,9 @@ if ($amount < 0) Response::error('Amount must be non-negative', 422);
 // Find students currently assigned (and matching class scope if given)
 $sql = 'SELECT DISTINCT sca.student_id
         FROM student_class_assignments sca
-        WHERE sca.is_archived=0';
+        JOIN students s ON s.id=sca.student_id AND s.is_archived=0
+        JOIN classes c ON c.id=sca.class_id AND c.is_archived=0
+        WHERE sca.is_archived=0 AND (sca.ended_at IS NULL OR sca.ended_at >= CURDATE())';
 $params = [];
 if ($classId > 0) { $sql .= ' AND sca.class_id=?'; $params[] = $classId; }
 $ss = $pdo->prepare($sql);
@@ -64,7 +66,7 @@ try {
     $pdo->commit();
     \App\Audit::log('payment.generate', 'term', $termId, ['class_id' => $classId, 'amount' => $amount, 'created' => $created, 'skipped' => $skipped]);
 
-    // Producer: tell each student a tuition charge was raised. Runs after commit
+    // Producer: tell each student and their parents a tuition charge was raised. Runs after commit
     // (outside the transaction) and only for genuinely-created rows; resolves
     // students.id -> users.id since notifications target the login user. A notify
     // failure must not fail the generation that already committed.
@@ -72,12 +74,15 @@ try {
         try {
             $adminId = (int)($_SESSION['user_id'] ?? 0);
             $roleId  = (int)($_SESSION['role_id'] ?? 0);
-            $body = 'A tuition charge of ' . number_format($amount, 2) . ' ETB was added to your account for the current term.';
             $ph = implode(',', array_fill(0, count($createdStudentIds), '?'));
-            $us = $pdo->prepare("SELECT user_id FROM students WHERE id IN ($ph) AND user_id IS NOT NULL");
-            $us->execute($createdStudentIds);
-            foreach (array_map('intval', $us->fetchAll(\PDO::FETCH_COLUMN)) as $uid) {
-                notify_user($pdo, $uid, 'Tuition payment due / የትምህርት ክፍያ', $body,
+            $us = $pdo->prepare("SELECT user_id, first_name FROM students WHERE id IN ($ph) AND user_id IS NOT NULL
+                                 UNION
+                                 SELECT sg.user_id, s.first_name FROM student_guardians sg JOIN students s ON s.id=sg.student_id
+                                  WHERE sg.is_archived=0 AND s.id IN ($ph)");
+            $us->execute(array_merge($createdStudentIds, $createdStudentIds));
+            foreach ($us->fetchAll() as $u) {
+                notify_user($pdo, (int)$u['user_id'], 'Tuition payment due / የትምህርት ክፍያ',
+                    'A tuition charge of ' . number_format($amount, 2) . ' ETB was added for ' . $u['first_name'] . '.',
                     ['senderUserId' => $adminId, 'senderRoleId' => $roleId]);
             }
         } catch (\Throwable $e) {

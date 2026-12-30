@@ -1,5 +1,5 @@
 <?php
-// api/teacher/roster/index.php — students in a class the teacher teaches, each
+// api/teacher/roster/index.php: students in a class the teacher teaches, each
 // with their current grade for a given subject+term (LEFT JOIN, so ungraded
 // students are included for entry).
 use App\Utils\Response;

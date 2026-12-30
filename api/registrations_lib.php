@@ -1,5 +1,5 @@
 <?php
-// api/registrations_lib.php — shared logic for the admin + staff registration
+// api/registrations_lib.php: shared logic for the admin + staff registration
 // endpoints. Each function takes a PDO and an optional $deptScope:
 //   - null            => full access (admin): all forms, including dept-less ones.
 //   - array<int>      => scoped access (staff): only forms whose department_id is

@@ -1,5 +1,5 @@
 <?php
-// api/eligibility_lib.php — shared serving-eligibility computation.
+// api/eligibility_lib.php: shared serving-eligibility computation.
 // A department member's academic attendance % (from class roll-calls) decides
 // whether they're eligible to serve. The threshold is an admin setting.
 
@@ -20,14 +20,14 @@ function gs_current_term_id(\PDO $pdo): int {
 //
 // Phase 2.3: $termId is ADDITIVE. When given, each member also carries a
 // term-scoped class-attendance rate (term_rate) for that term. The `eligible`
-// flag deliberately still uses the ALL-TIME rate — term-scoping does not change
+// flag deliberately still uses the ALL-TIME rate, term-scoping does not change
 // who can serve (that's a Phase 6 decision).
 function gs_compute_eligibility(\PDO $pdo, int $departmentId, int $termId = 0): array {
     $threshold = gs_eligibility_threshold($pdo);
     $termCols = '';
     $params = [];
     if ($termId > 0) {
-        // The two ? here precede the department ? in text order — keep $params aligned.
+        // The two ? here precede the department ? in text order, keep $params aligned.
         $termCols = ",
                    SUM(CASE WHEN s.id IS NOT NULL AND s.term_id = ? AND ar.status IN ('present','late') THEN 1 ELSE 0 END) AS term_attended,
                    SUM(CASE WHEN s.id IS NOT NULL AND s.term_id = ? AND ar.status IN ('present','late','absent') THEN 1 ELSE 0 END) AS term_total";
@@ -38,11 +38,12 @@ function gs_compute_eligibility(\PDO $pdo, int $departmentId, int $termId = 0): 
                    SUM(CASE WHEN s.id IS NOT NULL AND ar.status IN ('present','late') THEN 1 ELSE 0 END) AS attended,
                    SUM(CASE WHEN s.id IS NOT NULL AND ar.status IN ('present','late','absent') THEN 1 ELSE 0 END) AS total{$termCols}
             FROM department_memberships dm
-            JOIN people p ON p.id = dm.person_id
+            JOIN people p ON p.id = dm.person_id AND p.is_archived = 0
             LEFT JOIN department_levels dl ON dl.id = dm.level_id
             LEFT JOIN attendance_records ar ON ar.person_id = p.id
             LEFT JOIN attendance_sessions s ON s.id = ar.session_id AND s.context_type='class' AND s.is_archived=0
             WHERE dm.department_id = ? AND dm.is_archived = 0
+              AND (dm.ended_at IS NULL OR dm.ended_at >= CURDATE())
             GROUP BY p.id, name, dl.name, dl.name_am, dl.`rank`
             ORDER BY dl.`rank`, name";
     $params[] = $departmentId;

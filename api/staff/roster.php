@@ -1,5 +1,5 @@
 <?php
-// api/staff/roster.php — dept-head roster additions (scoped to headed depts).
+// api/staff/roster.php: dept-head roster additions (scoped to headed depts).
 // POST { action:'add_existing', department_id, person_id, level_id?, title? }
 //   Add an existing person (teacher/student) to a department the caller heads.
 // POST { action:'create_new', department_id, role:'teacher'|'student',

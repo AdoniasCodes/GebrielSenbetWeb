@@ -1,8 +1,8 @@
 <?php
-// api/staff/people.php — people directory lookup for the staff roster picker.
+// api/staff/people.php: people directory lookup for the staff roster picker.
 // GET ?q=&type=&exclude_dept_id=  → [{ id, first_name, last_name, phone, type }]
 //   q               name/phone LIKE filter (optional)
-//   type            'teacher' | 'student' — restrict to people with that profile
+//   type            'teacher' | 'student', restrict to people with that profile
 //   exclude_dept_id omit people who already have an active membership in that dept
 // Staff/admin guarded (see _guard.php). Unlike the roster itself, the picker
 // searches the FULL non-archived people directory so a dept head can find and
@@ -15,6 +15,7 @@ require_once __DIR__ . '/_guard.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') Response::error('Method not allowed', 405);
 
 $pdo = $GLOBALS['__staff_pdo'];
+if (!staff_headed_department_ids()) Response::error('You do not head a department', 403);
 $q    = isset($_GET['q']) ? trim((string)$_GET['q']) : '';
 $type = isset($_GET['type']) ? trim((string)$_GET['type']) : '';
 $excludeDept = (int)($_GET['exclude_dept_id'] ?? 0);

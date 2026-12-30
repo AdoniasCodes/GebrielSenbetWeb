@@ -45,7 +45,7 @@ require __DIR__ . '/_partials/page-shell.php';
       <form id="fileForm" class="space-y-3">
         <input id="fileTitle" class="input-field" data-en-ph="Title (optional)" placeholder="Title (optional)" />
         <input id="fileInput" type="file" class="block w-full text-sm text-ink-soft file:mr-3 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:uppercase file:tracking-wide file:bg-surface-mid file:text-primary hover:file:bg-outline-soft/30" />
-        <p class="text-[11px] text-outline" data-en="PDF, Office, images, audio, zip — up to 25 MB." data-am="PDF፣ Office፣ ምስሎች፣ ድምፅ፣ zip — እስከ 25 ሜባ።">PDF, Office, images, audio, zip — up to 25 MB.</p>
+        <p class="text-[11px] text-outline" data-en="PDF, Office, images, audio, zip, up to 25 MB." data-am="PDF፣ Office፣ ምስሎች፣ ድምፅ፣ zip፣ እስከ 25 ሜባ።">PDF, Office, images, audio, zip, up to 25 MB.</p>
         <button class="btn-primary w-full justify-center" data-en="Upload" data-am="ይጫኑ">Upload</button>
       </form>
     </div>

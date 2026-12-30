@@ -1,5 +1,5 @@
 <?php
-// api/admin/grade-subjects/index.php — which curriculum subjects belong to a grade.
+// api/admin/grade-subjects/index.php: which curriculum subjects belong to a grade.
 // GET /api/admin/grade-subjects?level_id=   → subjects assigned to that grade (ordered)
 // PUT body: { level_id, subject_ids: int[] }  → replaces the full set for that grade
 

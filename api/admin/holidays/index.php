@@ -1,5 +1,5 @@
 <?php
-// api/admin/holidays/index.php — EOTC holiday / celebration calendar.
+// api/admin/holidays/index.php: EOTC holiday / celebration calendar.
 // GET    ?include_archived=   → holidays (with serving-assignment count)
 // POST   { name, name_am?, holiday_date?, scale?, is_recurring_annually?, description? }
 // PUT    { id, ...any }

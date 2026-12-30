@@ -4,7 +4,17 @@ use App\Database;
 use App\Utils\Response;
 
 require_once __DIR__ . '/../_guard.php';
+require_once __DIR__ . '/../../person_accounts_lib.php'; // valid_date()
 require_csrf_for_write();
+
+// Attendance is filed under the term its date falls in, so moving a term's dates re-files it.
+function refile_attendance(\PDO $pdo): void {
+    $pdo->exec('UPDATE attendance_sessions s SET s.term_id = (
+                    SELECT t.id FROM academic_terms t
+                     WHERE t.is_archived = 0 AND s.session_date BETWEEN t.start_date AND t.end_date
+                     ORDER BY t.is_current DESC, t.id LIMIT 1)
+                 WHERE s.is_archived = 0');
+}
 
 $config = app_config();
 $db = new Database($config['db']);
@@ -31,21 +41,21 @@ if ($method === 'POST') {
     if ($name === '' || $academicYear === '' || $start === '' || $end === '') {
         Response::error('name, academic_year, start_date, end_date are required', 422);
     }
-    if (strtotime($start) === false || strtotime($end) === false) {
+    if (!valid_date($start) || !valid_date($end)) {
         Response::error('Invalid date format', 422);
     }
     if ($start >= $end) {
         Response::error('start_date must be before end_date', 422);
     }
-    // Prevent overlapping active terms within the same academic_year
+    // A date must belong to one term only, whatever the year label says.
     $overlapSql = "SELECT id FROM academic_terms
-                   WHERE is_archived = 0 AND academic_year = ?
-                     AND ((? < end_date) AND (? > start_date))
+                   WHERE is_archived = 0
+                     AND ((? <= end_date) AND (? >= start_date))
                    LIMIT 1";
     $overlap = $pdo->prepare($overlapSql);
-    $overlap->execute([$academicYear, $start, $end]);
+    $overlap->execute([$start, $end]);
     if ($overlap->fetch()) {
-        Response::error('Overlapping term exists in the same academic_year', 409);
+        Response::error('These dates overlap another term', 409);
     }
 
     try {
@@ -53,7 +63,10 @@ if ($method === 'POST') {
         if ($defaultTuition < 0) Response::error('default_tuition must be non-negative', 422);
         $stmt = $pdo->prepare('INSERT INTO academic_terms (name, academic_year, start_date, end_date, default_tuition) VALUES (?, ?, ?, ?, ?)');
         $stmt->execute([$name, $academicYear, $start, $end, $defaultTuition]);
-        Response::json(['message' => 'Term created', 'id' => (int)$pdo->lastInsertId()], 201);
+        $newId = (int)$pdo->lastInsertId();
+        refile_attendance($pdo);
+        \App\Audit::log('term.create', 'term', $newId);
+        Response::json(['message' => 'Term created', 'id' => $newId], 201);
     } catch (\PDOException $e) {
         if ((int)$e->getCode() === 23000) {
             Response::error('Term already exists for this academic_year', 409);
@@ -71,18 +84,12 @@ if ($method === 'PUT') {
     $end = array_key_exists('end_date', $input) ? trim((string)$input['end_date']) : null;
     if ($id <= 0) { Response::error('id is required', 422); }
     if ($start !== null && $end !== null) {
-        if (strtotime($start) === false || strtotime($end) === false) {
-            Response::error('Invalid date format', 422);
-        }
         if ($start >= $end) { Response::error('start_date must be before end_date', 422); }
     }
 
-    // Load existing row to determine AY for overlap check
-    $cur = $pdo->prepare('SELECT academic_year FROM academic_terms WHERE id = ?');
-    $cur->execute([$id]);
-    $row = $cur->fetch();
-    if (!$row) { Response::error('Term not found', 404); }
-    $ay = $academicYear !== null && $academicYear !== '' ? $academicYear : $row['academic_year'];
+    foreach ([$start, $end] as $d) {
+        if ($d !== null && $d !== '' && !valid_date($d)) Response::error('Invalid date format', 422);
+    }
 
     if (($start !== null && $start !== '') || ($end !== null && $end !== '')) {
         // Determine start/end values to validate
@@ -101,11 +108,11 @@ if ($method === 'PUT') {
         if ($s >= $e) { Response::error('start_date must be before end_date', 422); }
         // Overlap check excluding self
         $chk = $pdo->prepare("SELECT id FROM academic_terms
-                              WHERE is_archived = 0 AND academic_year = ? AND id <> ?
-                                AND ((? < end_date) AND (? > start_date))
+                              WHERE is_archived = 0 AND id <> ?
+                                AND ((? <= end_date) AND (? >= start_date))
                               LIMIT 1");
-        $chk->execute([$ay, $id, $s, $e]);
-        if ($chk->fetch()) { Response::error('Overlapping term exists in the same academic_year', 409); }
+        $chk->execute([$id, $s, $e]);
+        if ($chk->fetch()) { Response::error('These dates overlap another term', 409); }
     }
 
     $fields = [];$params = [];
@@ -119,11 +126,15 @@ if ($method === 'PUT') {
         $fields[] = 'default_tuition = ?'; $params[] = $dt;
     }
     if (!$fields) { Response::error('No changes provided', 422); }
+    $ex = $pdo->prepare('SELECT 1 FROM academic_terms WHERE id = ? AND is_archived = 0');
+    $ex->execute([$id]);
+    if (!$ex->fetch()) { Response::error('Term not found', 404); }
     $params[] = $id;
 
     $stmt = $pdo->prepare('UPDATE academic_terms SET ' . implode(', ', $fields) . ' WHERE id = ?');
     $stmt->execute($params);
-    if ($stmt->rowCount() === 0) { Response::error('No change or term not found', 404); }
+    \App\Audit::log('term.update', 'term', $id);
+    refile_attendance($pdo);
     Response::json(['message' => 'Term updated']);
 }
 
@@ -131,9 +142,13 @@ if ($method === 'DELETE') {
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $id = (int)($input['id'] ?? 0);
     if ($id <= 0) { Response::error('id is required', 422); }
+    $c = $pdo->prepare('SELECT is_current FROM academic_terms WHERE id = ?');
+    $c->execute([$id]);
+    if ((int)$c->fetchColumn() === 1) Response::error('This is the current term. Make another term current first.', 409);
     $stmt = $pdo->prepare('UPDATE academic_terms SET is_archived = 1, archived_at = NOW() WHERE id = ? AND is_archived = 0');
     $stmt->execute([$id]);
     if ($stmt->rowCount() === 0) { Response::error('Term not found or already archived', 404); }
+    \App\Audit::log('term.archive', 'term', $id);
     Response::json(['message' => 'Term archived']);
 }
 

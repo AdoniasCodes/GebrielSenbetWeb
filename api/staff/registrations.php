@@ -1,5 +1,5 @@
 <?php
-// api/staff/registrations.php — department-head view of registration forms.
+// api/staff/registrations.php: department-head view of registration forms.
 // Scoped to the departments the caller heads. Heads can customize fields and
 // status of their forms; they cannot CREATE forms (admin-only until event-linked
 // registrations exist) and cannot reassign a form's department_id (enforced in

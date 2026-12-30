@@ -1,5 +1,5 @@
 <?php
-// api/teacher/notifications.php — announcement notices reaching this teacher.
+// api/teacher/notifications.php: announcement notices reaching this teacher.
 //   GET       -> user-, role:teacher-, department- and class-targeted rows for me
 //   POST {id} -> mark one as read (notification_reads, idempotent)
 // Targeting/unread logic lives in api/notifications_lib.php (the single contract).

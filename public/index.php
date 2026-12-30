@@ -37,6 +37,15 @@ $ttHandle   = $social['tiktok_handle']  ?? '';
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mekane Selam Senbet School · Sabbath School</title>
   <meta name="description" content="Mekane Selam Senbet School. A modern home for our Sunday school: curriculum, grading, payments, and community announcements in one reverent place." />
+  <link rel="canonical" href="https://mekaneselamss.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mekaneselamss.com/" />
+  <meta property="og:title" content="Mekane Selam Senbet School · Sabbath School" />
+  <meta property="og:description" content="Mekane Selam Senbet School. A modern home for our Sunday school: curriculum, grading, payments, and community announcements in one reverent place." />
+  <meta property="og:image" content="https://mekaneselamss.com/images/choir-church-front.w800.webp" />
+  <meta property="og:locale" content="am_ET" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png" />

@@ -1,5 +1,5 @@
 <?php
-// api/admin/parents/index.php — admin CRUD for parent users + their student links.
+// api/admin/parents/index.php: admin CRUD for parent users + their student links.
 // GET    /api/admin/parents?include_archived=
 // POST   body: { email, password?, full_name, phone?, student_ids?: int[] }
 // PUT    body: { id, email?, full_name?, phone?, password?, student_ids?: int[] (replaces links) }
@@ -143,9 +143,9 @@ if ($method === 'DELETE') {
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $id = (int)($input['id'] ?? 0);
     if ($id <= 0) Response::error('id is required', 422);
-    $pdo->prepare('UPDATE users SET is_archived=1, archived_at=NOW() WHERE id=? AND is_archived=0')->execute([$id]);
-    $pdo->prepare('UPDATE student_guardians SET is_archived=1, archived_at=NOW() WHERE user_id=? AND is_archived=0')->execute([$id]);
-    $pdo->prepare('UPDATE people SET is_archived=1, archived_at=NOW() WHERE user_id=? AND is_archived=0')->execute([$id]);
+    $pdo->beginTransaction();
+    archive_person_account($pdo, $id, 0);
+    $pdo->commit();
     \App\Audit::log('parent.archive', 'user', $id);
     Response::json(['ok' => true]);
 }

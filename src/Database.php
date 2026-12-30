@@ -20,6 +20,7 @@ class Database
         ];
         try {
             $this->pdo = new PDO($dsn, $config['user'], $config['pass'], $options);
+            $this->pdo->exec("SET time_zone = '+03:00'"); // Addis Ababa, no daylight saving
         } catch (PDOException $e) {
             http_response_code(500);
             header('Content-Type: application/json');

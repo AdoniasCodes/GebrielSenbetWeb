@@ -1,5 +1,5 @@
 <?php
-// api/registrations/index.php — public read-only feed of registration forms.
+// api/registrations/index.php: public read-only feed of registration forms.
 // GET only. No auth. FROZEN CONTRACT consumed by the landing page:
 // { "data": [ { id, slug, title_en, title_am, description_en, description_am,
 //              status, fields: [ { id, label_en, label_am, type, required(bool),

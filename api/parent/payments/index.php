@@ -1,5 +1,5 @@
 <?php
-// api/parent/payments/index.php — payments for the parent's children.
+// api/parent/payments/index.php: payments for the parent's children.
 use App\Database;
 use App\Utils\Response;
 

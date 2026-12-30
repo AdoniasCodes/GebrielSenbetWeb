@@ -52,16 +52,16 @@ require __DIR__ . '/_partials/page-shell.php';
     <div id="empty" class="panel p-12 text-center text-ink-soft" data-en="Select a holiday to manage who serves." data-am="የሚያገለግሉትን ለማስተዳደር በዓል ይምረጡ።">Select a holiday to manage who serves.</div>
     <div id="detail" class="hidden space-y-6">
       <div class="panel px-6 py-5 flex items-center justify-between gap-3">
-        <div><h2 id="detName" class="font-display text-xl text-ink">—</h2><p id="detSub" class="text-sm text-ink-soft mt-1"></p></div>
+        <div><h2 id="detName" class="font-display text-xl text-ink">-</h2><p id="detSub" class="text-sm text-ink-soft mt-1"></p></div>
         <div class="flex items-center gap-1"><button id="detEdit" class="btn-ghost" data-en="Edit" data-am="አርትዕ">Edit</button><button id="detArchive" class="btn-icon danger" title="Archive"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg></button></div>
       </div>
       <div class="panel">
-        <header class="px-6 py-4 border-b border-outline-soft/40"><h3 class="font-display text-base"><span data-en="Serving assignments" data-am="የአገልግሎት ምድቦች">Serving assignments</span> · <span id="servCount" class="text-ink-soft text-sm">—</span></h3></header>
+        <header class="px-6 py-4 border-b border-outline-soft/40"><h3 class="font-display text-base"><span data-en="Serving assignments" data-am="የአገልግሎት ምድቦች">Serving assignments</span> · <span id="servCount" class="text-ink-soft text-sm">-</span></h3></header>
         <div class="p-4">
           <form id="servForm" class="flex flex-wrap items-end gap-2 bg-surface-low rounded p-3 border border-outline-soft/30 mb-4">
             <div class="min-w-[150px]"><label class="lbl" data-en="Department" data-am="ክፍል">Department</label><select id="s_dept" class="input-field"></select></div>
-            <div class="min-w-[130px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="s_level" class="input-field"><option value="">— all —</option></select></div>
-            <div class="min-w-[120px]"><label class="lbl" data-en="Church" data-am="ቤተክርስቲያን">Church</label><select id="s_church" class="input-field"><option value="">— both —</option></select></div>
+            <div class="min-w-[130px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="s_level" class="input-field"><option value="">All</option></select></div>
+            <div class="min-w-[120px]"><label class="lbl" data-en="Church" data-am="ቤተክርስቲያን">Church</label><select id="s_church" class="input-field"><option value="">Both</option></select></div>
             <div class="flex items-center gap-2 pt-6"><input id="s_seniors" type="checkbox" class="w-4 h-4" /><label for="s_seniors" class="text-sm" data-en="With seniors" data-am="ከከፍተኞች ጋር">With seniors</label></div>
             <button type="submit" class="btn-primary" data-en="Assign" data-am="መድብ">Assign</button>
           </form>
@@ -90,7 +90,7 @@ require __DIR__ . '/_partials/page-shell.php';
       var active=current&&current.id===h.id;
       var nm=curLang()==='am'?(h.name_am||h.name):(h.name||h.name_am);
       var scalePill=h.scale==='major'?'<span class="pill pill-active" style="font-size:9px">'+(curLang()==='am'?'ትልቅ':'major')+'</span>':'';
-      return '<button class="nav-item '+(active?'active':'')+'" data-hol="'+h.id+'"><span class="flex-1 '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(nm)+' '+scalePill+'</span><span class="text-[11px] text-ink-soft">'+(h.holiday_date?escHtml(h.holiday_date.slice(5)):'—')+'</span></button>';
+      return '<button class="nav-item '+(active?'active':'')+'" data-hol="'+h.id+'"><span class="flex-1 '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(nm)+' '+scalePill+'</span><span class="text-[11px] text-ink-soft">'+(h.holiday_date?escHtml(h.holiday_date.slice(5)):'-')+'</span></button>';
     }).join('');
   }
 
@@ -98,16 +98,16 @@ require __DIR__ . '/_partials/page-shell.php';
     var [h,d,c]=await Promise.all([ gs.api('/api/admin/holidays/index.php'), gs.api('/api/admin/departments/index.php'), gs.api('/api/admin/churches/index.php') ]);
     holidays=h.data||[]; depts=d.data||[]; churches=c.data||[];
     v('s_dept').innerHTML=depts.map(function(x){return '<option value="'+x.id+'">'+escHtml((x.parent_id?'↳ ':'')+(x.name_am||x.name))+'</option>';}).join('');
-    v('s_church').innerHTML='<option value="">— both —</option>'+churches.map(function(x){return '<option value="'+x.id+'">'+escHtml(x.short_name||x.name)+'</option>';}).join('');
+    v('s_church').innerHTML='<option value="">Both</option>'+churches.map(function(x){return '<option value="'+x.id+'">'+escHtml(x.short_name||x.name)+'</option>';}).join('');
     renderHolList();
     if(keepId){ var s=holidays.find(function(x){return x.id===keepId;}); if(s) selectHol(keepId); }
     await loadDeptLevels(parseInt(v('s_dept').value,10));
   }
 
   async function loadDeptLevels(deptId){
-    if(!deptId){ v('s_level').innerHTML='<option value="">— all —</option>'; return; }
+    if(!deptId){ v('s_level').innerHTML='<option value="">All</option>'; return; }
     if(!deptLevels[deptId]){ try{ var r=await gs.api('/api/admin/departments/levels.php?department_id='+deptId); deptLevels[deptId]=r.data||[]; }catch(e){ deptLevels[deptId]=[]; } }
-    v('s_level').innerHTML='<option value="">— all —</option>'+deptLevels[deptId].map(function(l){return '<option value="'+l.id+'">'+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+'</option>';}).join('');
+    v('s_level').innerHTML='<option value="">All</option>'+deptLevels[deptId].map(function(l){return '<option value="'+l.id+'">'+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+'</option>';}).join('');
   }
 
   async function selectHol(id){
@@ -130,7 +130,7 @@ require __DIR__ . '/_partials/page-shell.php';
       return '<tr><td class="font-medium ethiopic">'+escHtml(s.department_name)+'</td>'+
         '<td class="ethiopic">'+escHtml((curLang()==='am'?(s.level_name_am||s.level_name):s.level_name)||(curLang()==='am'?'ሁሉም':'all'))+'</td>'+
         '<td>'+escHtml(s.church_name||(curLang()==='am'?'ሁለቱም':'both'))+'</td>'+
-        '<td>'+(s.with_seniors==1?'<span class="pill pill-active">'+(curLang()==='am'?'አዎ':'yes')+'</span>':'—')+'</td>'+
+        '<td>'+(s.with_seniors==1?'<span class="pill pill-active">'+(curLang()==='am'?'አዎ':'yes')+'</span>':'-')+'</td>'+
         '<td class="text-right"><button class="btn-icon danger" data-delserv="'+s.id+'" title="Remove"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></td></tr>';
     }).join('');
   }

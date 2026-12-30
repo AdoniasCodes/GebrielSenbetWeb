@@ -1,5 +1,5 @@
 <?php
-// api/admin/settings/options.php — generic key/value app settings.
+// api/admin/settings/options.php: generic key/value app settings.
 // GET → { settings: { key: value, ... } }
 // PUT body: { key, value }   → upsert a single setting
 

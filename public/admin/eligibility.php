@@ -13,7 +13,7 @@ $active_nav = 'eligibility';
 require __DIR__ . '/_partials/page-shell.php';
 ?>
 
-<p class="text-sm text-ink-soft max-w-2xl" data-en="A member is eligible to serve when their academic attendance meets the minimum below. You control the threshold — change it any time. Members with no class attendance recorded show as “no data”." data-am="አንድ አባል የትምህርት መገኘቱ ከዚህ በታች ያለውን ዝቅተኛ መጠን ሲያሟላ ለማገልገል ብቁ ነው። መጠኑን እርስዎ ይቆጣጠራሉ — በማንኛውም ጊዜ ይቀይሩት።">A member is eligible to serve when their academic attendance meets the minimum below. You control the threshold — change it any time.</p>
+<p class="text-sm text-ink-soft max-w-2xl" data-en="A member is eligible to serve when their academic attendance meets the minimum below. You control the threshold and can change it any time. Members with no class attendance recorded show as “no data”." data-am="አንድ አባል የትምህርት መገኘቱ ከዚህ በታች ያለውን ዝቅተኛ መጠን ሲያሟላ ለማገልገል ብቁ ነው። መጠኑን እርስዎ ይቆጣጠራሉ፣ በማንኛውም ጊዜ ይቀይሩት።">A member is eligible to serve when their academic attendance meets the minimum below. You control the threshold and can change it any time.</p>
 
 <!-- Controls -->
 <section class="panel p-4 flex flex-wrap items-end gap-4">
@@ -35,7 +35,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40">
-    <h2 class="font-display text-lg text-ink"><span data-en="Members" data-am="አባላት">Members</span> · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink"><span data-en="Members" data-am="አባላት">Members</span> · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -77,9 +77,9 @@ require __DIR__ . '/_partials/page-shell.php';
     tb.innerHTML = m.map(function(x){
       var lvl = curLang()==='am' ? (x.level_name_am||x.level_name) : (x.level_name);
       var serving, rateCell;
-      var termCell = (x.term_total && x.term_total>0) ? (x.term_rate+'% ('+x.term_attended+'/'+x.term_total+')') : '—';
+      var termCell = (x.term_total && x.term_total>0) ? (x.term_rate+'% ('+x.term_attended+'/'+x.term_total+')') : '-';
       if (!x.has_data) {
-        rateCell = '<span class="text-ink-soft">—</span>';
+        rateCell = '<span class="text-ink-soft">-</span>';
         serving = '<span class="pill pill-archived">'+(curLang()==='am'?'መረጃ የለም':'no data')+'</span>';
       } else {
         var color = x.eligible ? '#384700' : '#ba1a1a';
@@ -90,7 +90,7 @@ require __DIR__ . '/_partials/page-shell.php';
       }
       return '<tr>' +
         '<td class="font-medium">'+escHtml(x.name)+'</td>' +
-        '<td class="text-ink-soft ethiopic">'+escHtml(lvl||'—')+'</td>' +
+        '<td class="text-ink-soft ethiopic">'+escHtml(lvl||'-')+'</td>' +
         '<td class="text-ink-soft text-sm">'+x.attended+' / '+x.total+'</td>' +
         '<td>'+rateCell+'</td>' +
         '<td class="text-ink-soft text-sm">'+termCell+'</td>' +

@@ -1,5 +1,5 @@
 <?php
-// api/admin/departments/levels.php — manage a department's advancement ladder.
+// api/admin/departments/levels.php: manage a department's advancement ladder.
 // GET    /api/admin/departments/levels.php?department_id=   → levels ordered by rank
 // POST   body: { department_id, name, name_am?, rank?, description? }
 // PUT    body: { id, name?, name_am?, rank?, description? }

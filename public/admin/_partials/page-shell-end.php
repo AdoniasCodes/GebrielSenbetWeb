@@ -41,6 +41,15 @@
   //     gs.confirm) are now defined in <head> via page-shell.php so that page
   //     scripts can use them during initial load. ===
 
+  // === Phone menu ===
+  (function () {
+    var btn = document.getElementById('navToggle');
+    function set(open) { document.body.classList.toggle('nav-open', open); btn.setAttribute('aria-expanded', open); }
+    btn.addEventListener('click', function () { set(!document.body.classList.contains('nav-open')); });
+    document.getElementById('navShade').addEventListener('click', function () { set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  })();
+
   // === Logout ===
   document.getElementById('logoutBtn').addEventListener('click', async function () {
     try {
@@ -49,7 +58,7 @@
     } catch (e) { gs.toast(e.message, 'error'); }
   });
 
-  // === Term pill — load current term name ===
+  // === Term pill: load current term name ===
   (async function () {
     try {
       var d = await gs.api('/api/admin/settings/current-term.php');

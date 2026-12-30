@@ -18,7 +18,7 @@ require __DIR__ . '/_partials/page-shell.php';
   <!-- Composer -->
   <section class="panel">
     <header class="px-6 py-5 border-b border-outline-soft/40">
-      <h2 class="font-display text-lg text-ink" data-en="Compose announcement" data-am="ማስታወቂያ ጻፍ">Compose announcement</h2>
+      <h2 id="composeHead" class="font-display text-lg text-ink" data-en="Compose announcement" data-am="ማስታወቂያ ጻፍ">Compose announcement</h2>
     </header>
     <form id="composeForm" class="p-6 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -40,7 +40,7 @@ require __DIR__ . '/_partials/page-shell.php';
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div id="targetRow" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Send to</label>
           <select id="f_target" class="input-field">
@@ -66,8 +66,14 @@ require __DIR__ . '/_partials/page-shell.php';
         </label>
       </div>
 
+      <div>
+        <label for="f_expires" class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Last day to show (optional)" data-am="የሚታይበት የመጨረሻ ቀን (አማራጭ)">Last day to show (optional)</label>
+        <input id="f_expires" type="date" class="input-field !w-auto" />
+      </div>
+
       <div class="flex items-center gap-3">
-        <button type="submit" class="btn-primary">Send</button>
+        <button id="sendBtn" type="submit" class="btn-primary" data-en="Send" data-am="ላክ">Send</button>
+        <button id="cancelEdit" type="button" class="btn-ghost hidden" data-en="Cancel" data-am="ይቅር">Cancel</button>
         <p id="msg" class="text-sm hidden"></p>
       </div>
     </form>
@@ -86,7 +92,27 @@ require __DIR__ . '/_partials/page-shell.php';
 </div>
 
 <script>
-  var classes = [], departments = [], users = [];
+  var classes = [], departments = [], users = [], sent = [], editing = null;
+
+  function setMode(n) {
+    editing = n;
+    var am = document.documentElement.lang === 'am';
+    var label = function (id, en, amh) { var e = document.getElementById(id); e.dataset.en = en; e.dataset.am = amh; e.textContent = am ? amh : en; };
+    document.getElementById('composeForm').reset();
+    document.getElementById('targetRow').classList.toggle('hidden', !!n);
+    document.getElementById('cancelEdit').classList.toggle('hidden', !n);
+    label('composeHead', n ? 'Edit announcement' : 'Compose announcement', n ? 'ማስታወቂያ ያስተካክሉ' : 'ማስታወቂያ ጻፍ');
+    label('sendBtn', n ? 'Save changes' : 'Send', n ? 'ለውጦችን ያስቀምጡ' : 'ላክ');
+    if (!n) { renderPayloadForm(); return; }
+    document.getElementById('f_title').value = n.title || '';
+    document.getElementById('f_title_am').value = n.title_am || '';
+    document.getElementById('f_message').value = n.message || '';
+    document.getElementById('f_message_am').value = n.message_am || '';
+    document.getElementById('f_expires').value = n.expires_at || '';
+    document.getElementById('f_public').checked = n.is_public == 1;
+    document.getElementById('f_pinned').checked = n.is_pinned == 1;
+    document.getElementById('composeHead').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];}); }
 
   function renderPayloadForm() {
@@ -135,7 +161,7 @@ require __DIR__ . '/_partials/page-shell.php';
   async function loadList() {
     try {
       var d = await gs.api('/api/admin/announcements/index.php');
-      var rows = d.data || [];
+      var rows = sent = d.data || [];
       var ul = document.getElementById('listWrap');
       if (!rows.length) { ul.innerHTML = '<li class="px-6 py-12 text-center text-ink-soft text-sm">No announcements yet.</li>'; return; }
       ul.innerHTML = rows.map(function (n) {
@@ -144,9 +170,10 @@ require __DIR__ . '/_partials/page-shell.php';
         return '<li class="px-6 py-4">' +
           '<div class="flex items-start justify-between gap-3 mb-1">' +
             '<p class="font-medium leading-tight">'+escHtml(n.title)+publicPill+'</p>' +
+            '<button class="btn-icon flex-shrink-0 ml-auto" title="Edit" aria-label="Edit" data-editnotice="'+n.id+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>' +
             '<button class="btn-icon danger flex-shrink-0" title="Archive" data-archive="'+n.id+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg></button>' +
           '</div>' +
-          '<p class="text-xs text-outline mb-2">'+escHtml(describeTarget(n))+' · '+escHtml(gs.fmtDate(n.created_at, "datetime"))+'</p>' +
+          '<p class="text-xs text-outline mb-2">'+escHtml(describeTarget(n))+' · '+escHtml(gs.fmtDate(n.created_at, "datetime"))+(n.expires_at ? ' · ' + (document.documentElement.lang === 'am' ? 'የሚያበቃበት ' : 'Ends ') + escHtml(gs.fmtDate(n.expires_at, 'date')) : '')+'</p>' +
           '<p class="text-sm text-ink-soft whitespace-pre-wrap">'+escHtml(n.message)+'</p>' +
         '</li>';
       }).join('');
@@ -167,6 +194,7 @@ require __DIR__ . '/_partials/page-shell.php';
   }
 
   document.getElementById('f_target').addEventListener('change', renderPayloadForm);
+  document.getElementById('cancelEdit').addEventListener('click', function () { setMode(null); });
   document.getElementById('reloadBtn').addEventListener('click', loadList);
 
   document.getElementById('composeForm').addEventListener('submit', async function (e) {
@@ -178,20 +206,23 @@ require __DIR__ . '/_partials/page-shell.php';
       message: document.getElementById('f_message').value,
       message_am: document.getElementById('f_message_am').value || null,
       target_type: document.getElementById('f_target').value,
-      target_payload: buildPayload(),
+      target_payload: editing ? null : buildPayload(),
       is_public: document.getElementById('f_public').checked ? 1 : 0,
       is_pinned: document.getElementById('f_pinned').checked ? 1 : 0,
+      expires_at: document.getElementById('f_expires').value || null,
     };
     try {
-      await gs.api('/api/admin/announcements/index.php', { method:'POST', body: JSON.stringify(body) });
-      gs.toast('Sent','success');
-      document.getElementById('composeForm').reset();
-      renderPayloadForm();
+      if (editing) body.id = editing.id;
+      await gs.api('/api/admin/announcements/index.php', { method: editing ? 'PUT' : 'POST', body: JSON.stringify(body) });
+      gs.toast(editing ? 'Saved' : 'Sent','success');
+      setMode(null);
       loadList();
     } catch (err) { msg.className = 'text-sm text-error'; msg.textContent = err.message; }
   });
 
   document.addEventListener('click', async function (e) {
+    var ed = e.target.closest('[data-editnotice]');
+    if (ed) { setMode(sent.filter(function (n) { return n.id == ed.dataset.editnotice; })[0]); return; }
     var t = e.target.closest('[data-archive]');
     if (!t) return;
     var id = parseInt(t.dataset.archive, 10);

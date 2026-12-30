@@ -77,7 +77,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink"><span data-en="All teachers" data-am="ሁሉም መምህራን">All teachers</span> · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink"><span data-en="All teachers" data-am="ሁሉም መምህራን">All teachers</span> · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -157,7 +157,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
       return '<tr>' +
         '<td><div class="flex items-center gap-3"><div class="avatar-circle bg-gold/15 text-gold">'+escHtml(initials)+'</div><div><p class="font-medium">'+escHtml(name)+'</p></div></div></td>' +
         '<td class="text-ink-soft">'+escHtml(u.email)+'</td>' +
-        '<td class="text-ink-soft">'+escHtml(p.phone||'—')+'</td>' +
+        '<td class="text-ink-soft">'+escHtml(p.phone||'-')+'</td>' +
         '<td>'+statusPill+'</td>' +
         '<td class="text-right"><div class="inline-flex items-center gap-1">' +
           '<a class="btn-icon" title="View" href="/admin/teacher-detail.php?id='+(p.teacher_id||'')+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></a>' +
@@ -206,7 +206,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
         if (deptIds.length) body.department_ids = deptIds;
         res = await gs.api('/api/admin/users/index.php', { method: 'POST', body: JSON.stringify(body) });
         if (res.generated_password) {
-          credMsg.textContent = 'Created. Generated password: ' + res.generated_password + ' — share it now (it will not be shown again).';
+          credMsg.textContent = 'Created. Generated password: ' + res.generated_password + '  Share it now (it will not be shown again).';
           credMsg.classList.remove('hidden');
         }
       }

@@ -1,5 +1,5 @@
 <?php
-// api/admin/inbox/index.php — announcement notices reaching this admin.
+// api/admin/inbox/index.php: announcement notices reaching this admin.
 //   GET       -> role:admin- and user-targeted rows for me
 //   POST {id} -> mark one as read (notification_reads, idempotent)
 // New in Phase 2.1: admin had no inbox, so "registration submitted → admins"

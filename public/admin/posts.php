@@ -57,7 +57,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">Posts · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">Posts · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
     <input id="searchInput" type="search" placeholder="Search…" class="input-field !w-64 !py-2" />
   </header>
   <ul id="listWrap" class="divide-y divide-outline-soft/30">

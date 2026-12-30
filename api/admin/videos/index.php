@@ -1,5 +1,5 @@
 <?php
-// api/admin/videos/index.php — admin CRUD for video_embeds.
+// api/admin/videos/index.php: admin CRUD for video_embeds.
 // GET    /api/admin/videos?section=&include_archived=
 // POST   body: { section, video_url, title?, caption?, sort_order?, is_active? }
 // PUT    body: { id, video_url?, title?, caption?, section?, sort_order?, is_active? }

@@ -1,5 +1,5 @@
 <?php
-// api/admin/students/detail.php — return one student with profile, current class, grade history, payment history
+// api/admin/students/detail.php: return one student with profile, current class, grade history, payment history
 
 use App\Database;
 use App\Utils\Response;

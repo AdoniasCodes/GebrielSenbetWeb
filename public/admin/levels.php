@@ -74,7 +74,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink"><span data-en="All levels" data-am="ሁሉም ደረጃዎች">All levels</span> · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink"><span data-en="All levels" data-am="ሁሉም ደረጃዎች">All levels</span> · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -106,8 +106,8 @@ require __DIR__ . '/_partials/page-shell.php';
     tbody.innerHTML = all.map(function (l) {
       return '<tr>' +
         '<td class="font-medium">'+escHtml(l.name)+'</td>' +
-        '<td class="text-ink-soft ethiopic">'+escHtml(l.name_am||'—')+'</td>' +
-        '<td class="text-ink-soft ethiopic">'+escHtml(l.alias||'—')+'</td>' +
+        '<td class="text-ink-soft ethiopic">'+escHtml(l.name_am||'-')+'</td>' +
+        '<td class="text-ink-soft ethiopic">'+escHtml(l.alias||'-')+'</td>' +
         '<td><button class="pill pill-active" data-subjects="'+l.id+'" title="Edit curriculum subjects">'+(l.subject_count||0)+' '+(curLang()==='am'?'ትምህርቶች':'subjects')+'</button></td>' +
         '<td class="text-ink-soft">'+escHtml(l.sort_order)+'</td>' +
         '<td class="text-right"><div class="inline-flex items-center gap-1">' +
@@ -177,7 +177,7 @@ require __DIR__ . '/_partials/page-shell.php';
         var ck = assigned.indexOf(s.id)>=0 ? 'checked' : '';
         var label = escHtml(s.name) + (s.name_am ? ' <span class="text-ink-soft ethiopic">('+escHtml(s.name_am)+')</span>' : '');
         return '<label class="inline-flex items-center gap-2 text-sm py-1"><input type="checkbox" class="w-4 h-4 subj-check" value="'+s.id+'" '+ck+' /><span>'+label+'</span></label>';
-      }).join('') || '<p class="text-sm text-ink-soft">No subjects in the catalog yet — add some on the Subjects page.</p>';
+      }).join('') || '<p class="text-sm text-ink-soft">No subjects in the catalog yet. Add some on the Subjects page.</p>';
     } catch(e){ gs.toast(e.message,'error'); }
   }
   function hideSubjects(){ v('subjPanel').classList.add('hidden'); subjLevelId=null; }

@@ -25,6 +25,7 @@ $initials = strtoupper(substr($email, 0, 2));
   <link rel="apple-touch-icon" href="/images/logo-mekane-selam-192.png">
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="/assets/js/ec-date.js"></script>
+  <script src="/assets/js/account.js"></script>
   <script>
     tailwind.config = { theme: { extend: {
       colors: {
@@ -47,18 +48,18 @@ $initials = strtoupper(substr($email, 0, 2));
 </head>
 <body>
   <header class="sticky top-0 z-40 border-b border-outline-soft/40 bg-surface/85 backdrop-blur-md">
-    <div class="max-w-[1100px] mx-auto px-6 h-16 flex items-center justify-between">
+    <div class="max-w-[1100px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
       <a href="/" class="flex items-center gap-3">
         <img src="/images/logo-mekane-selam.webp" alt="Mekane Selam Sunday School" class="h-8 w-8 rounded-full object-cover">
-        <span class="font-display text-lg font-semibold text-primary" data-en="Mekane Selam Senbet School · Parent" data-am="መካነ ሰላም · ወላጅ">Mekane Selam Senbet School · Parent</span>
+        <span class="hidden md:inline font-display text-lg font-semibold text-primary" data-en="Mekane Selam Senbet School · Parent" data-am="መካነ ሰላም · ወላጅ">Mekane Selam Senbet School · Parent</span>
       </a>
       <div class="flex items-center gap-3">
-        <div data-lang-toggle class="hidden sm:flex items-center bg-surface-mid rounded-full p-0.5 border border-outline-soft/50">
+        <div data-lang-toggle class="flex items-center bg-surface-mid rounded-full p-0.5 border border-outline-soft/50">
           <button data-lang="en" class="seg-active px-3 py-1 text-xs font-semibold rounded-full">EN</button>
           <button data-lang="am" class="px-3 py-1 text-xs font-semibold rounded-full text-ink-soft">አማ</button>
         </div>
         <span class="text-xs text-ink-soft hidden sm:inline"><?= htmlspecialchars($email) ?></span>
-        <button id="logoutBtn" class="text-xs font-semibold uppercase tracking-widestest text-primary border border-outline-soft px-3 py-2 rounded hover:bg-surface-mid">Logout</button>
+        <button id="logoutBtn" class="text-xs font-semibold uppercase tracking-widestest text-primary border border-outline-soft px-3 py-2 rounded hover:bg-surface-mid" data-en="Sign out" data-am="ውጣ">Sign out</button>
       </div>
     </div>
   </header>
@@ -250,7 +251,7 @@ $initials = strtoupper(substr($email, 0, 2));
 
   document.getElementById('logoutBtn').addEventListener('click', async function(){
     try { await api('/api/auth/logout.php', { method:'POST' }); window.location.href = '/'; }
-    catch(e) { alert(e.message); }
+    catch(e) { gs.alert(e.message); }
   });
 
   document.getElementById('taskChild').addEventListener('change', loadTasks);

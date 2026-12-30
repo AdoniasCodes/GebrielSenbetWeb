@@ -1,5 +1,5 @@
 <?php
-// api/teacher/events.php — teacher-proposed events for a department they belong
+// api/teacher/events.php: teacher-proposed events for a department they belong
 // to. Teachers cannot publish events unilaterally: every proposal starts
 // status='pending' and must be approved by a department head (api/staff/events.php).
 //   GET    [?department_id=]                                  -> own proposals (+ dept name)

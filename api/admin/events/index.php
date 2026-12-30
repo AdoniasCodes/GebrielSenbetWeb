@@ -85,6 +85,7 @@ if ($method === 'POST' || $method === 'PUT') {
                 ['senderUserId' => $adminId, 'senderRoleId' => (int)($_SESSION['role_id'] ?? 0)]
             );
         }
+        \App\Audit::log('event.' . $action, 'event', $eid);
         Response::json(['ok' => true, 'id' => $eid, 'status' => $newStatus]);
     }
 
@@ -114,7 +115,7 @@ if ($method === 'POST' || $method === 'PUT') {
     if ($title === '' || $start === '') Response::error('title and start_datetime are required', 422);
     if (strtotime($start) === false) Response::error('Invalid start_datetime', 422);
     if ($end !== null && strtotime($end) === false) Response::error('Invalid end_datetime', 422);
-    if ($end !== null && $end < $start) Response::error('end_datetime must be on/after start_datetime', 422);
+    if ($end !== null && strtotime($end) < strtotime($start)) Response::error('end_datetime must be on/after start_datetime', 422);
     if ($imageUrl !== null && !preg_match('#^(/[^/\\\\]|https?://)#i', $imageUrl)) {
         Response::error('image_url must be a site path starting with / or an http(s) URL', 422);
     }
@@ -128,6 +129,9 @@ if ($method === 'POST' || $method === 'PUT') {
             $ins->execute([$title, $titleAm, $description, $descriptionAm, $start, $end, $locationEn, $locationAm, $imageUrl, $isRecurring]);
             $id = (int)$pdo->lastInsertId();
         } else {
+            $ex = $pdo->prepare('SELECT 1 FROM events WHERE id=? AND is_archived=0');
+            $ex->execute([$id]);
+            if (!$ex->fetch()) { $pdo->rollBack(); Response::error('Event not found', 404); }
             $upd = $pdo->prepare('UPDATE events SET title=?, title_am=?, description=?, description_am=?, start_datetime=?, end_datetime=?, location_en=?, location_am=?, image_url=?, is_recurring=? WHERE id=?');
             $upd->execute([$title, $titleAm, $description, $descriptionAm, $start, $end, $locationEn, $locationAm, $imageUrl, $isRecurring, $id]);
         }
@@ -137,6 +141,7 @@ if ($method === 'POST' || $method === 'PUT') {
             $pdo->prepare('DELETE FROM event_recurrence_rules WHERE event_id=?')->execute([$id]);
         }
         $pdo->commit();
+        \App\Audit::log($method === 'POST' ? 'event.create' : 'event.update', 'event', $id, ['title' => $title]);
         Response::json(['ok' => true, 'id' => $id]);
     } catch (\Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -150,6 +155,7 @@ if ($method === 'DELETE') {
     if ($id <= 0) Response::error('id is required', 422);
     $stmt = $pdo->prepare('UPDATE events SET is_archived=1, archived_at=NOW() WHERE id=? AND is_archived=0');
     $stmt->execute([$id]);
+    \App\Audit::log('event.archive', 'event', $id);
     Response::json(['ok' => true]);
 }
 

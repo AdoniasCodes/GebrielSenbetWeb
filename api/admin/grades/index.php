@@ -1,5 +1,5 @@
 <?php
-// api/admin/grades/index.php — admin CRUD for grades across the whole school.
+// api/admin/grades/index.php: admin CRUD for grades across the whole school.
 // GET    /api/admin/grades?term_id=&class_id=&subject_id=&student_id=&include_archived=
 // POST   body: { student_id, subject_id, class_id, term_id, score, remarks? }
 // PUT    body: { id, score?, remarks? }
@@ -51,7 +51,7 @@ if ($method === 'GET') {
     if ($subjectId > 0) { $sql .= ' AND g.subject_id=?'; $params[] = $subjectId; }
     if ($studentId > 0) { $sql .= ' AND g.student_id=?'; $params[] = $studentId; }
     if (!$includeArchived) { $sql .= ' AND g.is_archived=0'; }
-    $sql .= ' ORDER BY t.academic_year DESC, t.start_date DESC, s.last_name, s.first_name, sub.name LIMIT 1000';
+    $sql .= ' ORDER BY t.academic_year DESC, t.start_date DESC, s.last_name, s.first_name, sub.name LIMIT 10000';
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
@@ -74,13 +74,17 @@ if ($method === 'POST') {
     $subjectId = (int)($input['subject_id'] ?? 0);
     $classId   = (int)($input['class_id']   ?? 0);
     $termId    = (int)($input['term_id']    ?? 0);
-    $score     = isset($input['score']) ? (float)$input['score'] : null;
+    $score     = grade_score($input['score'] ?? null);
     $remarks   = isset($input['remarks']) && $input['remarks'] !== '' ? trim((string)$input['remarks']) : null;
 
-    if ($studentId <= 0 || $subjectId <= 0 || $classId <= 0 || $termId <= 0 || $score === null) {
-        Response::error('student_id, subject_id, class_id, term_id, score are required', 422);
+    if ($studentId <= 0 || $subjectId <= 0 || $classId <= 0 || $termId <= 0) {
+        Response::error('student_id, subject_id, class_id, term_id are required', 422);
     }
-    if ($score < 0 || $score > 100) Response::error('score must be between 0 and 100', 422);
+    // Any enrolment, past or present: an admin may fill in a grade from a class the
+    // student has since moved up from.
+    $enr = $pdo->prepare('SELECT 1 FROM student_class_assignments WHERE student_id=? AND class_id=? LIMIT 1');
+    $enr->execute([$studentId, $classId]);
+    if (!$enr->fetch()) Response::error('This student was never in that class', 422);
 
     // Admin bypasses the per-gradebook finalization lock, but a CLOSED term is a
     // hard lock even for admin (reopen the term first). Phase 2.2.
@@ -111,12 +115,10 @@ if ($method === 'PUT') {
     // Closed term is a hard lock even for admin. Phase 2.2.
     if (grade_is_term_closed($pdo, (int)$row['term_id'])) { Response::error(grade_lock_message('term_closed'), 423); }
 
-    $score = array_key_exists('score', $input)   ? (float)$input['score']   : (float)$row['score'];
+    $score = array_key_exists('score', $input)   ? grade_score($input['score'])   : (float)$row['score'];
     $remarks = array_key_exists('remarks', $input)
         ? (is_null($input['remarks']) || $input['remarks'] === '' ? null : trim((string)$input['remarks']))
         : $row['remarks'];
-
-    if ($score < 0 || $score > 100) Response::error('score must be between 0 and 100', 422);
 
     $upd = $pdo->prepare('UPDATE grades SET score=?, remarks=?, updated_by_user_id=? WHERE id=?');
     $upd->execute([$score, $remarks, $adminUserId, $id]);
@@ -128,6 +130,11 @@ if ($method === 'DELETE') {
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $id = (int)($input['id'] ?? 0);
     if ($id <= 0) Response::error('id is required', 422);
+    $g = $pdo->prepare('SELECT term_id FROM grades WHERE id=? AND is_archived=0');
+    $g->execute([$id]);
+    $termId = $g->fetchColumn();
+    if ($termId === false) Response::error('Grade not found', 404);
+    if (grade_is_term_closed($pdo, (int)$termId)) Response::error(grade_lock_message('term_closed'), 423);
     $stmt = $pdo->prepare('UPDATE grades SET is_archived=1, archived_at=NOW() WHERE id=? AND is_archived=0');
     $stmt->execute([$id]);
     \App\Audit::log('grade.archive', 'grade', $id);

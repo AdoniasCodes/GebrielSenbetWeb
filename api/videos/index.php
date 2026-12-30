@@ -1,5 +1,5 @@
 <?php
-// api/videos/index.php — public read-only feed of curated video embeds.
+// api/videos/index.php: public read-only feed of curated video embeds.
 // Filter by section to scope (e.g. 'tiktok_latest', 'youtube_latest').
 
 use App\Database;

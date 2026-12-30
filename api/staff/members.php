@@ -1,5 +1,5 @@
 <?php
-// api/staff/members.php — roster management scoped to departments the user heads.
+// api/staff/members.php: roster management scoped to departments the user heads.
 // GET ?department_id= | POST {person_id, department_id, level_id?, title?, is_head?} | PUT {id,...} | DELETE {id}
 
 use App\Utils\Response;
@@ -15,6 +15,15 @@ function _membership_dept(\PDO $pdo, int $id): ?int {
     $s->execute([$id]);
     $r = $s->fetch();
     return $r ? (int)$r['department_id'] : null;
+}
+
+// A department must keep a head, or nobody but an admin can run it.
+function _assert_not_last_head(\PDO $pdo, int $membershipId, int $deptId): void {
+    $s = $pdo->prepare('SELECT SUM(id = ?) AS mine, COUNT(*) AS heads FROM department_memberships
+                         WHERE department_id = ? AND is_head = 1 AND is_archived = 0 AND (ended_at IS NULL OR ended_at >= CURDATE())');
+    $s->execute([$membershipId, $deptId]);
+    $r = $s->fetch();
+    if ((int)$r['mine'] === 1 && (int)$r['heads'] < 2) Response::error('This is the only head of the department. Name another head first.', 409);
 }
 
 if ($method === 'GET') {
@@ -80,6 +89,7 @@ if ($method === 'PUT') {
     if (array_key_exists('title', $in))   { $fields[] = 'title=?';   $params[] = $in['title'] !== '' ? trim((string)$in['title']) : null; }
     if (array_key_exists('is_head', $in)) { $fields[] = 'is_head=?'; $params[] = !empty($in['is_head']) ? 1 : 0; }
     if (!$fields) Response::error('Nothing to update', 422);
+    if (array_key_exists('is_head', $in) && empty($in['is_head'])) _assert_not_last_head($pdo, $id, $deptId);
     $params[] = $id;
     $pdo->prepare('UPDATE department_memberships SET ' . implode(', ', $fields) . ' WHERE id=?')->execute($params);
     \App\Audit::log('staff.member.update', 'department_membership', $id);
@@ -93,6 +103,7 @@ if ($method === 'DELETE') {
     $deptId = _membership_dept($pdo, $id);
     if ($deptId === null) Response::error('Membership not found', 404);
     staff_assert_dept($deptId);
+    _assert_not_last_head($pdo, $id, $deptId);
     $pdo->prepare('UPDATE department_memberships SET is_archived=1, archived_at=NOW() WHERE id=?')->execute([$id]);
     \App\Audit::log('staff.member.remove', 'department_membership', $id);
     Response::json(['ok' => true]);

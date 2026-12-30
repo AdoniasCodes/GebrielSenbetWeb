@@ -2,7 +2,7 @@
 // config/config.php
 // cPanel-friendly config without external dependencies
 
-return [
+$config = [
     'db' => [
         'host' => getenv('APP_DB_HOST') ?: 'localhost',
         'name' => getenv('APP_DB_NAME') ?: 'mekanefh_RealDb',
@@ -31,3 +31,7 @@ return [
         'tiktok_url'         => 'https://www.tiktok.com/@mekaneselamm',
     ],
 ];
+
+// Real values for this server live in config.local.php, which is never committed.
+$local = __DIR__ . '/config.local.php';
+return is_file($local) ? array_replace_recursive($config, require $local) : $config;

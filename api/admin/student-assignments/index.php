@@ -1,5 +1,5 @@
 <?php
-// api/admin/student-assignments/index.php — manage student → class assignments
+// api/admin/student-assignments/index.php: manage student → class assignments
 
 use App\Database;
 use App\Utils\Response;
@@ -87,6 +87,7 @@ if ($method === 'DELETE') {
 
     $stmt = $pdo->prepare("UPDATE student_class_assignments SET ended_at=CURDATE(), is_archived=1, archived_at=NOW() WHERE id=? AND is_archived=0");
     $stmt->execute([$id]);
+    \App\Audit::log('student_assignment.end', 'student_assignment', $id);
     Response::json(['ok' => true]);
 }
 

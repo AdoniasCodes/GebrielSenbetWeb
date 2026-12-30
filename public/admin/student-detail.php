@@ -34,7 +34,7 @@ require __DIR__ . '/_partials/page-shell.php';
       <h2 class="font-display text-lg text-ink" data-en="Class Assignment" data-am="የክፍል ምድብ">Class Assignment</h2>
     </header>
     <div class="p-6 space-y-4" id="assignmentWrap">
-      <div id="currentAssignment" class="text-sm text-ink-soft">—</div>
+      <div id="currentAssignment" class="text-sm text-ink-soft">-</div>
       <div class="rule-gold opacity-40"></div>
       <p class="text-[11px] font-semibold uppercase tracking-widestest text-ink-soft" data-en="Assign to class" data-am="ለክፍል መድብ">Assign to class</p>
       <form id="assignForm" class="space-y-3">
@@ -52,7 +52,7 @@ require __DIR__ . '/_partials/page-shell.php';
       <h2 class="font-display text-lg text-ink" data-en="Assignment History" data-am="የምድብ ታሪክ">Assignment History</h2>
     </header>
     <ul id="historyList" class="divide-y divide-outline-soft/30">
-      <li class="px-6 py-12 text-center text-ink-soft text-sm">—</li>
+      <li class="px-6 py-12 text-center text-ink-soft text-sm">-</li>
     </ul>
   </section>
 
@@ -65,7 +65,7 @@ require __DIR__ . '/_partials/page-shell.php';
       </a>
     </header>
     <div id="gradesWrap" class="table-wrap">
-      <p class="px-6 py-12 text-center text-ink-soft text-sm">—</p>
+      <p class="px-6 py-12 text-center text-ink-soft text-sm">-</p>
     </div>
   </section>
 
@@ -74,7 +74,7 @@ require __DIR__ . '/_partials/page-shell.php';
       <h2 class="font-display text-lg text-ink" data-en="Payments" data-am="ክፍያዎች">Payments</h2>
     </header>
     <div id="paymentsWrap" class="table-wrap">
-      <p class="px-6 py-12 text-center text-ink-soft text-sm">—</p>
+      <p class="px-6 py-12 text-center text-ink-soft text-sm">-</p>
     </div>
   </section>
 </div>
@@ -95,10 +95,10 @@ require __DIR__ . '/_partials/page-shell.php';
           '<p class="text-sm text-ink-soft mb-3">'+escHtml(s.email)+'</p>' +
           '<div class="flex flex-wrap gap-2 mb-4">'+statusPill+'</div>' +
           '<dl class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">' +
-            '<div><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Phone</dt><dd>'+escHtml(s.phone||'—')+'</dd></div>' +
-            '<div><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Guardian</dt><dd>'+escHtml(s.guardian_name||'—')+'</dd></div>' +
-            '<div><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Date of birth</dt><dd>'+escHtml(s.date_of_birth||'—')+'</dd></div>' +
-            '<div class="col-span-2 sm:col-span-3"><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Address</dt><dd>'+escHtml(s.address||'—')+'</dd></div>' +
+            '<div><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Phone</dt><dd>'+escHtml(s.phone||'-')+'</dd></div>' +
+            '<div><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Guardian</dt><dd>'+escHtml(s.guardian_name||'-')+'</dd></div>' +
+            '<div><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Date of birth</dt><dd>'+escHtml(s.date_of_birth||'-')+'</dd></div>' +
+            '<div class="col-span-2 sm:col-span-3"><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Address</dt><dd>'+escHtml(s.address||'-')+'</dd></div>' +
           '</dl>' +
         '</div>' +
       '</div>';
@@ -116,7 +116,7 @@ require __DIR__ . '/_partials/page-shell.php';
         '<p class="text-[10px] uppercase tracking-widestest text-gold mb-1">Currently in</p>' +
         '<p class="font-display text-xl text-primary">'+escHtml(asn.class_name)+'</p>' +
         '<p class="text-sm text-ink-soft">'+escHtml(asn.track_name)+' · '+escHtml(asn.level_name)+' · '+escHtml(asn.academic_year)+'</p>' +
-        '<p class="text-xs text-outline mt-2">Since '+escHtml(asn.assigned_at||'—')+'</p>' +
+        '<p class="text-xs text-outline mt-2">Since '+escHtml(asn.assigned_at||'-')+'</p>' +
       '</div>';
   }
 
@@ -145,7 +145,7 @@ require __DIR__ . '/_partials/page-shell.php';
           '<td>'+escHtml(g.class_name)+' <span class="text-xs text-outline">('+escHtml(g.level_name)+')</span></td>' +
           '<td>'+escHtml(g.subject_name)+'</td>' +
           '<td><span class="font-display text-lg text-primary">'+escHtml(g.score)+'</span></td>' +
-          '<td class="text-ink-soft text-sm">'+escHtml(g.remarks||'—')+'</td>' +
+          '<td class="text-ink-soft text-sm">'+escHtml(g.remarks||'-')+'</td>' +
         '</tr>';
       }).join('') + '</tbody></table>';
   }
@@ -161,7 +161,7 @@ require __DIR__ . '/_partials/page-shell.php';
           '<td class="text-ink-soft">'+escHtml(p.academic_year)+' · '+escHtml(p.term_name)+'</td>' +
           '<td>ETB '+escHtml(parseFloat(p.amount).toFixed(2))+'</td>' +
           '<td>'+pill+'</td>' +
-          '<td class="text-ink-soft text-sm">'+escHtml(p.notes||'—')+'</td>' +
+          '<td class="text-ink-soft text-sm">'+escHtml(p.notes||'-')+'</td>' +
         '</tr>';
       }).join('') + '</tbody></table>';
   }

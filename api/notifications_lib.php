@@ -4,7 +4,7 @@
 // notification target contract. Every PRODUCER writes through notify() (or a
 // typed wrapper); every READER filters through notif_audience_clause(). Both
 // derive from NOTIFY_TARGETS, so a target that can be written is by construction
-// a target that can be read — the "composer and readers drifted into three
+// a target that can be read, the "composer and readers drifted into three
 // independent lists" failure mode (see the pre-2.1 audit) is structurally gone.
 //
 // Target contract (4 types):
@@ -126,12 +126,12 @@ function notif_department_head_user_ids(\PDO $pdo, int $departmentId): array {
  * see, plus its bound params. Membership facts are supplied by the caller
  * (each portal computes "my departments / my classes / my role" its own way);
  * this function is the single authority on how those facts map to target rows.
- * Columns are prefixed with the `n` alias — callers must alias notifications AS n
+ * Columns are prefixed with the `n` alias, callers must alias notifications AS n
  * (notif_inbox_query() does this for you).
  *
  * @param array $ctx  user_id:int, role:string, dept_ids?:int[], class_ids?:int[],
  *                    include_public?:bool (default true)
- * @return array ['sql' => '(...)', 'params' => [...]]  — sql is a parenthesised
+ * @return array ['sql' => '(...)', 'params' => [...]] , sql is a parenthesised
  *               boolean expression over the `n`-aliased notifications columns.
  */
 function notif_audience_clause(array $ctx): array {
@@ -148,7 +148,7 @@ function notif_audience_clause(array $ctx): array {
         $ors[] = 'n.is_public = 1';
     }
     if ($role !== '') {
-        // Inline string literal — safe as a bare JSON_EXTRACT comparison.
+        // Inline string literal, safe as a bare JSON_EXTRACT comparison.
         $ors[] = "(n.target_type = 'role' AND JSON_EXTRACT(n.target_payload, '$.role') = " . _notif_quote_role($role) . ")";
     }
     if ($userId > 0) {
@@ -190,14 +190,14 @@ function notif_inbox_query(array $ctx, int $limit = 100): array {
               FROM notifications n
               LEFT JOIN notification_reads nr
                      ON nr.notification_id = n.id AND nr.user_id = ?
-             WHERE n.is_archived = 0 AND {$clause['sql']}
+             WHERE n.is_archived = 0 AND (n.expires_at IS NULL OR n.expires_at >= CURDATE()) AND {$clause['sql']}
              ORDER BY n.created_at DESC
              LIMIT $limit";
     return ['sql' => $sql, 'params' => array_merge([$uid], $clause['params'])];
 }
 
 // role is validated against NOTIFY_ROLES, so quoting here can only ever emit a
-// known-safe literal — but validate defensively rather than interpolate blind.
+// known-safe literal, but validate defensively rather than interpolate blind.
 function _notif_quote_role(string $role): string {
     if (!in_array($role, NOTIFY_ROLES, true)) {
         throw new NotifyError("Unknown role in audience clause: $role");
@@ -207,7 +207,7 @@ function _notif_quote_role(string $role): string {
 
 /**
  * Mark a notification read for a user, idempotently. INSERT IGNORE against the
- * (notification_id, user_id) unique key — no read-modify-write, so it is safe
+ * (notification_id, user_id) unique key, no read-modify-write, so it is safe
  * under concurrency (fixes the pre-2.1 lost-update race on read_by).
  */
 function notif_mark_read(\PDO $pdo, int $notificationId, int $userId): void {

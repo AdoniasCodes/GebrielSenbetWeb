@@ -8,16 +8,24 @@ require_once __DIR__ . '/../_guard.php';
 require_once __DIR__ . '/../../person_accounts_lib.php';
 require_csrf_for_write();
 
-// Keep people.first_name/last_name in sync with a teacher/student rename, but
-// only for the fields actually provided and only if a linked person exists.
-function sync_person_name(\PDO $pdo, int $userId, array $input): void {
+// Write the shared fields to the person (the master copy), then push them down
+// to the student/teacher rows.
+function update_person(\PDO $pdo, int $userId, array $input): void {
     $fields = []; $params = [];
-    if (isset($input['first_name'])) { $fields[] = 'first_name = ?'; $params[] = trim((string)$input['first_name']); }
-    if (isset($input['last_name']))  { $fields[] = 'last_name = ?';  $params[] = trim((string)$input['last_name']); }
-    if (!$fields) { return; }
-    $params[] = $userId;
-    $up = $pdo->prepare('UPDATE people SET ' . implode(', ', $fields) . ' WHERE user_id = ?');
-    $up->execute($params);
+    foreach (['first_name', 'last_name', 'phone', 'address', 'date_of_birth'] as $f) {
+        if (!array_key_exists($f, $input)) continue;
+        $v = trim((string)$input[$f]);
+        if ($v === '' && ($f === 'first_name' || $f === 'last_name')) throw new PersonAccountError("$f cannot be empty", 422);
+        if ($f === 'date_of_birth' && $v !== '' && !valid_date($v)) throw new PersonAccountError('date_of_birth must be a real date (YYYY-MM-DD)', 422);
+        $fields[] = "$f = ?"; $params[] = $v !== '' ? $v : null;
+    }
+    $st = $pdo->prepare('SELECT id FROM people WHERE user_id = ?');
+    $st->execute([$userId]);
+    $personId = (int)$st->fetchColumn();
+    if (!$fields || !$personId) return;
+    $params[] = $personId;
+    $pdo->prepare('UPDATE people SET ' . implode(', ', $fields) . ' WHERE id = ?')->execute($params);
+    sync_person_profiles($pdo, $personId);
 }
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -127,7 +135,7 @@ if ($method === 'PUT') {
 
         if (isset($input['email'])) {
             $email = trim((string)$input['email']);
-            if ($email === '') { $pdo->rollBack(); Response::error('email cannot be empty', 422); }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $pdo->rollBack(); Response::error('That email address is not valid', 422); }
             $du = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1');
             $du->execute([$email, $userId]);
             if ($du->fetch()) { $pdo->rollBack(); Response::error('Email already in use', 409); }
@@ -137,49 +145,28 @@ if ($method === 'PUT') {
 
         // Allow unarchive via { is_archived: 0 }
         if (array_key_exists('is_archived', $input) && (int)$input['is_archived'] === 0) {
-            $uu = $pdo->prepare('UPDATE users SET is_archived = 0, archived_at = NULL WHERE id = ?');
-            $uu->execute([$userId]);
-            if ($user['role_name'] === 'student') {
-                $ps = $pdo->prepare('UPDATE students SET is_archived = 0, archived_at = NULL WHERE user_id = ?');
-                $ps->execute([$userId]);
-            } elseif ($user['role_name'] === 'teacher') {
-                $pt = $pdo->prepare('UPDATE teachers SET is_archived = 0, archived_at = NULL WHERE user_id = ?');
-                $pt->execute([$userId]);
-            }
+            restore_person_account($pdo, $userId);
         }
 
-        if ($user['role_name'] === 'student') {
-            $fields = [];$params=[];
-            if (isset($input['first_name'])) { $fields[]='first_name = ?'; $params[] = trim((string)$input['first_name']); }
-            if (isset($input['last_name'])) { $fields[]='last_name = ?'; $params[] = trim((string)$input['last_name']); }
-            if (isset($input['guardian_name'])) { $fields[]='guardian_name = ?'; $params[] = trim((string)$input['guardian_name']); }
-            if (isset($input['phone'])) { $fields[]='phone = ?'; $params[] = trim((string)$input['phone']); }
-            if (isset($input['address'])) { $fields[]='address = ?'; $params[] = trim((string)$input['address']); }
-            if ($fields) {
-                $params[] = $userId;
-                $us = $pdo->prepare('UPDATE students SET ' . implode(', ', $fields) . ' WHERE user_id = ?');
-                $us->execute($params);
-            }
-            // Keep the canonical person's name in sync with the student row.
-            sync_person_name($pdo, $userId, $input);
-        } elseif ($user['role_name'] === 'teacher') {
-            $fields = [];$params=[];
-            if (isset($input['first_name'])) { $fields[]='first_name = ?'; $params[] = trim((string)$input['first_name']); }
-            if (isset($input['last_name'])) { $fields[]='last_name = ?'; $params[] = trim((string)$input['last_name']); }
-            if (isset($input['phone'])) { $fields[]='phone = ?'; $params[] = trim((string)$input['phone']); }
-            if (array_key_exists('bio', $input)) { $fields[]='bio = ?'; $params[] = is_null($input['bio']) ? null : (string)$input['bio']; }
-            if ($fields) {
-                $params[] = $userId;
-                $ut = $pdo->prepare('UPDATE teachers SET ' . implode(', ', $fields) . ' WHERE user_id = ?');
-                $ut->execute($params);
-            }
-            // Keep the canonical person's name in sync with the teacher row.
-            sync_person_name($pdo, $userId, $input);
+        if (!empty($input['password'])) {
+            if (strlen((string)$input['password']) < 8) throw new PersonAccountError('Password must be at least 8 characters', 422);
+            $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+                ->execute([password_hash((string)$input['password'], PASSWORD_DEFAULT), $userId]);
+        }
+        update_person($pdo, $userId, $input);
+        if ($user['role_name'] === 'student' && isset($input['guardian_name'])) {
+            $pdo->prepare('UPDATE students SET guardian_name = ? WHERE user_id = ?')->execute([trim((string)$input['guardian_name']), $userId]);
+        }
+        if ($user['role_name'] === 'teacher' && array_key_exists('bio', $input)) {
+            $pdo->prepare('UPDATE teachers SET bio = ? WHERE user_id = ?')->execute([is_null($input['bio']) ? null : (string)$input['bio'], $userId]);
         }
 
         $pdo->commit();
         \App\Audit::log('user.update', 'user', $userId, ['role' => $user['role_name']]);
         Response::json(['message' => 'User updated']);
+    } catch (PersonAccountError $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        Response::error($e->getMessage(), $e->status);
     } catch (\Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         Response::error('Failed to update user', 500);
@@ -192,26 +179,21 @@ if ($method === 'DELETE') {
     if ($userId <= 0) { Response::error('id is required', 422); }
     try {
         $pdo->beginTransaction();
-        $ur = $pdo->prepare('SELECT u.id, r.name AS role_name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?');
+        $ur = $pdo->prepare('SELECT u.id, u.is_archived, r.name AS role_name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?');
         $ur->execute([$userId]);
         $u = $ur->fetch();
         if (!$u) { $pdo->rollBack(); Response::error('User not found', 404); }
 
-        $uu = $pdo->prepare('UPDATE users SET is_archived = 1, archived_at = NOW() WHERE id = ? AND is_archived = 0');
-        $uu->execute([$userId]);
-        if ($uu->rowCount() === 0) { $pdo->rollBack(); Response::error('User already archived', 409); }
-
-        if ($u['role_name'] === 'student') {
-            $ps = $pdo->prepare('UPDATE students SET is_archived = 1, archived_at = NOW() WHERE user_id = ? AND is_archived = 0');
-            $ps->execute([$userId]);
-        } elseif ($u['role_name'] === 'teacher') {
-            $pt = $pdo->prepare('UPDATE teachers SET is_archived = 1, archived_at = NOW() WHERE user_id = ? AND is_archived = 0');
-            $pt->execute([$userId]);
-        }
+        if ((int)$u['is_archived'] === 1) { $pdo->rollBack(); Response::error('User already archived', 409); }
+        assert_login_removable($pdo, $userId);
+        archive_person_account($pdo, $userId, 0);
 
         $pdo->commit();
         \App\Audit::log('user.archive', 'user', $userId, ['role' => $u['role_name']]);
         Response::json(['message' => 'User archived']);
+    } catch (PersonAccountError $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        Response::error($e->getMessage(), $e->status);
     } catch (\Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         Response::error('Failed to archive user', 500);

@@ -5,8 +5,43 @@
 //      session-creating endpoint stamps term_id the same way.
 //   2) attendance_class_summary(): per-student attendance % for a class + term,
 //      using the canonical formula shared with the student dashboard and the
-//      eligibility engine — (present+late) / (present+late+absent), excused
+//      eligibility engine, (present+late) / (present+late+absent), excused
 //      excluded, class-context sessions only.
+
+/** Stops with 422 unless $date is a real calendar date that is not in the future. */
+function attendance_assert_date(string $date): void {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+        \App\Utils\Response::error('That date is not valid (use YYYY-MM-DD)', 422);
+    }
+    if ($date > date('Y-m-d')) {
+        \App\Utils\Response::error('Attendance cannot be taken for a future date / ለወደፊት ቀን መገኘት መመዝገብ አይቻልም', 422);
+    }
+}
+
+function attendance_find_session(\PDO $pdo, string $type, int $contextId, string $date): ?int {
+    $st = $pdo->prepare('SELECT id FROM attendance_sessions
+                          WHERE context_type=? AND context_id=? AND session_date=? AND is_archived=0
+                          ORDER BY id DESC LIMIT 1');
+    $st->execute([$type, $contextId, $date]);
+    return (int)$st->fetchColumn() ?: null;
+}
+
+/**
+ * The one active roll-call for this context and date, created if needed. Two
+ * people saving at once both land on the same row (uq_attsess_active).
+ * @return array{0:int,1:bool} [session id, was it already there]
+ */
+function attendance_open_session(\PDO $pdo, string $type, int $contextId, string $date, ?string $title = null, ?int $churchId = null): array {
+    if ($id = attendance_find_session($pdo, $type, $contextId, $date)) return [$id, true];
+    try {
+        $pdo->prepare('INSERT INTO attendance_sessions (context_type, context_id, title, session_date, term_id, church_id, created_by_user_id) VALUES (?,?,?,?,?,?,?)')
+            ->execute([$type, $contextId, $title, $date, attendance_term_for_date($pdo, $date), $churchId, (int)($_SESSION['user_id'] ?? 0) ?: null]);
+        return [(int)$pdo->lastInsertId(), false];
+    } catch (\PDOException $e) {
+        if ((int)$e->getCode() === 23000 && ($id = attendance_find_session($pdo, $type, $contextId, $date))) return [$id, true];
+        throw $e;
+    }
+}
 
 /**
  * The academic term whose date range contains $date, or null if the date falls

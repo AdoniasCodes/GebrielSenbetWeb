@@ -1,5 +1,5 @@
 <?php
-// api/admin/attendance/records.php — the roster + marks for one session.
+// api/admin/attendance/records.php: the roster + marks for one session.
 // GET ?session_id=  → { session, roster: [{ person_id, name, status|null, notes }] }
 // PUT { session_id, records: [{ person_id, status, notes? }] }  → bulk upsert
 
@@ -34,7 +34,8 @@ function _roster(\PDO $pdo, array $sess): array {
         $sql = "SELECT DISTINCT p.id AS person_id, CONCAT(p.first_name,' ',p.last_name) AS name
                 FROM department_memberships dm
                 JOIN people p ON p.id = dm.person_id
-                WHERE dm.department_id = ? AND dm.is_archived = 0
+                WHERE dm.department_id = ? AND dm.is_archived = 0 AND p.is_archived = 0
+                  AND (dm.ended_at IS NULL OR dm.ended_at >= CURDATE())
                 ORDER BY name";
     }
     $stmt = $pdo->prepare($sql);
@@ -70,7 +71,9 @@ if ($method === 'PUT') {
     $in = json_decode(file_get_contents('php://input'), true) ?: [];
     $sid = (int)($in['session_id'] ?? 0);
     if ($sid <= 0) Response::error('session_id is required', 422);
-    if (!_session($pdo, $sid)) Response::error('Session not found', 404);
+    $sess = _session($pdo, $sid);
+    if (!$sess) Response::error('Session not found', 404);
+    $allowed = array_flip(array_map('intval', array_column(_roster($pdo, $sess), 'person_id')));
     $records = is_array($in['records'] ?? null) ? $in['records'] : [];
 
     try {
@@ -82,7 +85,7 @@ if ($method === 'PUT') {
         foreach ($records as $rec) {
             $pid = (int)($rec['person_id'] ?? 0);
             $status = (string)($rec['status'] ?? '');
-            if ($pid <= 0 || !in_array($status, ATT_STATUSES, true)) continue;
+            if (!isset($allowed[$pid]) || !in_array($status, ATT_STATUSES, true)) continue;
             $notes = isset($rec['notes']) && $rec['notes'] !== '' ? trim((string)$rec['notes']) : null;
             $up->execute([$sid, $pid, $status, $notes]);
             $n++;

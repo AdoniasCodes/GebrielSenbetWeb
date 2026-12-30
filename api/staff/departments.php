@@ -1,5 +1,5 @@
 <?php
-// api/staff/departments.php — departments the current user manages (heads).
+// api/staff/departments.php: departments the current user manages (heads).
 // GET → [{ id, name, name_am, member_count, level_count }]
 
 use App\Utils\Response;

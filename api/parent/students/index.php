@@ -1,5 +1,5 @@
 <?php
-// api/parent/students/index.php — list of children visible to this parent.
+// api/parent/students/index.php: list of children visible to this parent.
 use App\Database;
 use App\Utils\Response;
 

@@ -1,5 +1,5 @@
 <?php
-// api/admin/departments/members.php — manage a department's roster (memberships).
+// api/admin/departments/members.php: manage a department's roster (memberships).
 // GET    /api/admin/departments/members.php?department_id=   → roster (person + level + title + head)
 // POST   body: { person_id, department_id, level_id?, title?, is_head?, joined_at? }
 // PUT    body: { id, level_id?, title?, is_head?, ended_at? }

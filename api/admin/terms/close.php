@@ -1,5 +1,5 @@
 <?php
-// api/admin/terms/close.php — admin closes/reopens an academic term (Phase 2.2).
+// api/admin/terms/close.php: admin closes/reopens an academic term (Phase 2.2).
 //   POST { id, action: 'close' | 'reopen' }
 // Closing a term is a HARD grade lock: it blocks every grade write for that term
 // (teacher and admin alike) until reopened. Notifies all teachers on both actions.

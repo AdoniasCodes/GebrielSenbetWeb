@@ -1,5 +1,5 @@
 <?php
-// Admin shell — head + sidebar + topbar opening.
+// Admin shell: head + sidebar + topbar opening.
 // Including page must set:
 //   $page_title, $page_title_am
 //   $page_eyebrow, $page_eyebrow_am
@@ -67,6 +67,7 @@ $nav_groups = [
 
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="/assets/js/ec-date.js"></script>
+  <script src="/assets/js/account.js"></script>
   <script>
     tailwind.config = {
       theme: { extend: {
@@ -89,14 +90,14 @@ $nav_groups = [
   </script>
 
   <script>
-    // === CSRF + auth helpers (shared) — defined in <head> so page scripts can
+    // === CSRF + auth helpers (shared): defined in <head> so page scripts can
     // call gs.api() during initial load (they run before page-shell-end.php). ===
     window.gs = window.gs || {};
 
     // Lang-aware date formatter. Uses Ethiopian calendar in Amharic mode.
     gs.fmtDate = function (input, style) {
       if (window.EC && typeof EC.fmtDate === 'function') return EC.fmtDate(input, style);
-      if (!input) return '—';
+      if (!input) return '-';
       var d = new Date(String(input).replace(' ', 'T'));
       return isNaN(d) ? String(input) : d.toLocaleString();
     };
@@ -127,6 +128,7 @@ $nav_groups = [
     };
 
     gs.toast = function (msg, type) {
+      if (type === 'error') return gs.alert(msg);
       type = type || 'info';
       var bg = { info: '#384700', error: '#ba1a1a', success: '#384700' }[type] || '#384700';
       var t = document.createElement('div');
@@ -190,6 +192,17 @@ $nav_groups = [
     .btn-icon.danger:hover { background: rgba(186,26,26,0.1); color:#ba1a1a; }
 
     .table-wrap { overflow-x: auto; }
+
+    /* Phones and small tablets: the sidebar becomes a drawer. */
+    @media (max-width: 1023px) {
+      #sidebar { position:fixed; inset:0 auto 0 0; z-index:60; width:280px; height:100dvh; transform:translateX(-100%); visibility:hidden; transition:transform 200ms ease, visibility 200ms; }
+      body.nav-open #sidebar { transform:none; visibility:visible; }
+      body.nav-open #navShade { display:block; }
+      table.data thead th, table.data tbody td { padding-left:14px; padding-right:14px; }
+      main .grid > * { min-width:0; }
+      main > .flex, main > .flex > .flex, main > section .flex.items-end { flex-wrap:wrap; }
+    }
+    #navShade { display:none; position:fixed; inset:0; z-index:55; background:rgba(20,24,36,.45); }
     table.data { width:100%; border-collapse:collapse; font-size:14px; }
     table.data thead th { padding:12px 24px; text-align:left; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.18em; color:#3f4658; border-bottom:1px solid rgba(220,192,192,0.4); background:#eef2fa; }
     table.data tbody td { padding:14px 24px; border-bottom:1px solid rgba(220,192,192,0.3); color:#141824; }
@@ -202,7 +215,8 @@ $nav_groups = [
 <div class="flex min-h-screen">
 
   <!-- ============ SIDEBAR ============ -->
-  <aside class="w-60 flex-shrink-0 bg-surface border-r border-outline-soft/40 px-5 py-6 flex flex-col sticky top-0 h-screen overflow-y-auto">
+  <div id="navShade"></div>
+  <aside id="sidebar" class="w-60 flex-shrink-0 bg-surface border-r border-outline-soft/40 px-5 py-6 flex flex-col sticky top-0 h-screen overflow-y-auto">
     <a href="/admin/index.php" class="flex items-center gap-3 mb-1 px-2">
       <img src="/images/logo-mekane-selam.webp" alt="Mekane Selam Sunday School" class="h-9 w-9 rounded-full object-cover">
       <div class="flex flex-col">
@@ -243,14 +257,17 @@ $nav_groups = [
   <!-- ============ MAIN ============ -->
   <div class="flex-1 min-w-0 flex flex-col">
 
-    <header class="h-20 border-b border-outline-soft/40 px-8 flex items-center justify-between bg-surface/85 backdrop-blur-md sticky top-0 z-40">
-      <div>
-        <p class="text-[10px] font-semibold uppercase tracking-widestest text-gold mb-1" data-en="<?= htmlspecialchars($page_eyebrow ?? '') ?>" data-am="<?= htmlspecialchars($page_eyebrow_am ?? '') ?>"><?= htmlspecialchars($page_eyebrow ?? '') ?></p>
-        <h1 class="font-display text-2xl text-ink leading-none" data-en="<?= htmlspecialchars($page_title ?? '') ?>" data-am="<?= htmlspecialchars($page_title_am ?? '') ?>"><?= htmlspecialchars($page_title ?? '') ?></h1>
+    <header class="h-20 border-b border-outline-soft/40 px-4 lg:px-8 flex items-center justify-between gap-3 bg-surface/85 backdrop-blur-md sticky top-0 z-40">
+      <button id="navToggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Menu / ምናሌ" class="lg:hidden shrink-0 w-11 h-11 -ml-2 inline-flex items-center justify-center text-primary">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="min-w-0 flex-1">
+        <p class="hidden sm:block text-[10px] font-semibold uppercase tracking-widestest text-gold mb-1" data-en="<?= htmlspecialchars($page_eyebrow ?? '') ?>" data-am="<?= htmlspecialchars($page_eyebrow_am ?? '') ?>"><?= htmlspecialchars($page_eyebrow ?? '') ?></p>
+        <h1 class="font-display text-lg sm:text-2xl text-ink leading-tight truncate" data-en="<?= htmlspecialchars($page_title ?? '') ?>" data-am="<?= htmlspecialchars($page_title_am ?? '') ?>"><?= htmlspecialchars($page_title ?? '') ?></h1>
       </div>
 
-      <div class="flex items-center gap-3">
-        <button id="termPill" class="inline-flex items-center gap-2 bg-surface-mid border border-outline-soft/50 rounded-full px-4 py-2 text-sm text-ink hover:bg-surface-high transition-colors">
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button id="termPill" class="hidden lg:inline-flex items-center gap-2 bg-surface-mid border border-outline-soft/50 rounded-full px-4 py-2 text-sm text-ink hover:bg-surface-high transition-colors">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
           <span id="termPillLabel"><?= htmlspecialchars($year) ?> · <span data-en="Term" data-am="ኮርስ">Term</span></span>
         </button>
@@ -273,8 +290,8 @@ $nav_groups = [
           </div>
         </div>
 
-        <a href="/admin/settings.php" class="avatar hover:opacity-90 transition-opacity"><?= htmlspecialchars($initials) ?></a>
+        <a href="/admin/settings.php" class="avatar !hidden sm:!inline-flex hover:opacity-90 transition-opacity"><?= htmlspecialchars($initials) ?></a>
       </div>
     </header>
 
-    <main class="flex-1 px-8 py-8 space-y-6">
+    <main class="flex-1 px-4 lg:px-8 py-6 lg:py-8 space-y-6">

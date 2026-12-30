@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /staff/
+Disallow: /teacher/
+Disallow: /student/
+Disallow: /parent/
+
+Sitemap: https://mekaneselamss.com/sitemap.xml

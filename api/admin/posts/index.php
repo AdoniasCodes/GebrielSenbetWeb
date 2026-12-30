@@ -1,5 +1,5 @@
 <?php
-// api/admin/posts/index.php — blog post CRUD (without file upload — see upload.php)
+// api/admin/posts/index.php: blog post CRUD (without file upload: see upload.php)
 // GET    /api/admin/posts?include_archived=&q=
 // POST   body: { title, content }
 // PUT    body: { id, title?, content? }

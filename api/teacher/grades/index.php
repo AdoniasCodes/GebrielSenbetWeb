@@ -61,10 +61,10 @@ if ($method === 'POST') {
     $subjectId = (int)($input['subject_id'] ?? 0);
     $classId = (int)($input['class_id'] ?? 0);
     $termId = (int)($input['term_id'] ?? 0);
-    $score = isset($input['score']) ? (float)$input['score'] : null;
+    $score = grade_score($input['score'] ?? null);
     $remarks = isset($input['remarks']) ? trim((string)$input['remarks']) : null;
-    if ($studentId <= 0 || $subjectId <= 0 || $classId <= 0 || $termId <= 0 || $score === null) {
-        Response::error('student_id, subject_id, class_id, term_id, score are required', 422);
+    if ($studentId <= 0 || $subjectId <= 0 || $classId <= 0 || $termId <= 0) {
+        Response::error('student_id, subject_id, class_id, term_id are required', 422);
     }
     // Ensure teacher is assigned to class+subject
     $chk = $pdo->prepare("SELECT 1 FROM teacher_subject_assignments WHERE teacher_id=? AND class_id=? AND subject_id=? AND is_archived=0 AND (end_date IS NULL OR end_date >= CURDATE()) LIMIT 1");
@@ -85,7 +85,9 @@ if ($method === 'POST') {
     try {
         $stmt = $pdo->prepare('INSERT INTO grades (student_id, subject_id, class_id, term_id, score, remarks, updated_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
         $stmt->execute([$studentId, $subjectId, $classId, $termId, $score, $remarks, $teacherUserId]);
-        Response::json(['message' => 'Grade created', 'id' => (int)$pdo->lastInsertId()], 201);
+        $newId = (int)$pdo->lastInsertId();
+        \App\Audit::log('grade.create', 'grade', $newId, ['student_id' => $studentId, 'subject_id' => $subjectId, 'class_id' => $classId, 'term_id' => $termId, 'score' => $score]);
+        Response::json(['message' => 'Grade created', 'id' => $newId], 201);
     } catch (\PDOException $e) {
         if ((int)$e->getCode() === 23000) { Response::error('Grade already exists for this student/subject/class/term', 409); }
         Response::error('Failed to create grade', 500);
@@ -95,13 +97,13 @@ if ($method === 'POST') {
 if ($method === 'PUT') {
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $id = (int)($input['id'] ?? 0);
-    $score = array_key_exists('score', $input) ? (float)$input['score'] : null;
+    $score = array_key_exists('score', $input) ? grade_score($input['score']) : null;
     $remarks = array_key_exists('remarks', $input) ? (is_null($input['remarks']) ? null : trim((string)$input['remarks'])) : null;
     if ($id <= 0 || ($score === null && !array_key_exists('remarks', $input))) {
         Response::error('id and at least one of score/remarks required', 422);
     }
     // Ensure the grade belongs to a class/subject that this teacher is assigned to
-    $g = $pdo->prepare('SELECT class_id, subject_id, term_id FROM grades WHERE id = ?');
+    $g = $pdo->prepare('SELECT class_id, subject_id, term_id FROM grades WHERE id = ? AND is_archived = 0');
     $g->execute([$id]);
     $row = $g->fetch();
     if (!$row) { Response::error('Grade not found', 404); }
@@ -120,8 +122,9 @@ if ($method === 'PUT') {
     $params[] = $id;
     $stmt = $pdo->prepare('UPDATE grades SET ' . implode(', ', $fields) . ' WHERE id = ?');
     $stmt->execute($params);
-    // NOTE: don't 404 on rowCount()===0 — MySQL reports 0 affected rows when the
+    // NOTE: don't 404 on rowCount()===0, MySQL reports 0 affected rows when the
     // values are unchanged, and existence was already verified above. Idempotent = OK.
+    \App\Audit::log('grade.update', 'grade', $id, ['score' => $score]);
     Response::json(['message' => 'Grade updated']);
 }
 

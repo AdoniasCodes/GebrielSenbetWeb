@@ -1,5 +1,5 @@
 <?php
-// api/teacher/resources.php — view / upload (file or link) / remove resources
+// api/teacher/resources.php: view / upload (file or link) / remove resources
 // scoped to the grades (class_levels) the current teacher teaches, and the
 // departments the teacher belongs to.
 use App\Utils\Response;
@@ -77,7 +77,7 @@ if ($method === 'DELETE') {
     $in = json_decode(file_get_contents('php://input'), true) ?: [];
     $id = (int)($in['id'] ?? 0);
     // Determine the resource's actual scope_type so it's checked against the
-    // right allowed-id set — the client doesn't need to (and shouldn't have to)
+    // right allowed-id set, the client doesn't need to (and shouldn't have to)
     // tell us which scope a resource lives in.
     $row = $pdo->prepare('SELECT scope_type FROM resources WHERE id=? AND is_archived=0');
     $row->execute([$id]);

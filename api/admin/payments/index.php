@@ -1,8 +1,8 @@
 <?php
-// api/admin/payments/index.php — CRUD for tuition payments per term/student.
+// api/admin/payments/index.php: CRUD for tuition payments per term/student.
 // GET   /api/admin/payments?term_id=&class_id=&status=&include_archived=
-// POST  body: { student_id, term_id, amount, paid_amount?, status?, notes? }
-// PUT   body: { id, amount?, paid_amount?, status?, notes? }
+// POST  body: { student_id, term_id, amount, paid_amount?, notes? }   (status always follows the amounts)
+// PUT   body: { id, amount?, paid_amount?, notes? }   (status always follows the amounts)
 // DELETE body: { id }
 
 use App\Database;
@@ -68,13 +68,13 @@ if ($method === 'POST') {
     $termId    = (int)($input['term_id'] ?? 0);
     $amount    = (float)($input['amount'] ?? 0);
     $paid      = isset($input['paid_amount']) ? (float)$input['paid_amount'] : 0.0;
-    $status    = trim($input['status'] ?? '');
     $notes     = isset($input['notes']) ? (string)$input['notes'] : null;
 
     if ($studentId <= 0 || $termId <= 0) Response::error('student_id and term_id are required', 422);
-    if ($amount < 0 || $paid < 0) Response::error('Amounts must be non-negative', 422);
-    if ($status === '') $status = derive_status($amount, $paid);
-    if (!in_array($status, ['paid','unpaid','partial'], true)) Response::error('Invalid status', 422);
+    $status = payment_status($amount, $paid);
+    $sc = $pdo->prepare('SELECT 1 FROM students s JOIN academic_terms t ON t.id=? AND t.is_archived=0 WHERE s.id=? AND s.is_archived=0');
+    $sc->execute([$termId, $studentId]);
+    if (!$sc->fetch()) Response::error('Student or term not found', 404);
 
     try {
         $pdo->beginTransaction();
@@ -84,8 +84,8 @@ if ($method === 'POST') {
 
         $ins = $pdo->prepare('INSERT INTO payments (student_id, term_id, amount, paid_amount, status, notes) VALUES (?, ?, ?, ?, ?, ?)');
         $ins->execute([$studentId, $termId, $amount, $paid, $status, $notes]);
-        $pdo->commit();
         $newId = (int)$pdo->lastInsertId();
+        $pdo->commit();
         \App\Audit::log('payment.create', 'payment', $newId, ['student_id' => $studentId, 'term_id' => $termId, 'amount' => $amount, 'paid_amount' => $paid, 'status' => $status]);
         Response::json(['ok' => true, 'id' => $newId]);
     } catch (\Throwable $e) {
@@ -106,12 +106,9 @@ if ($method === 'PUT') {
 
     $amount = isset($input['amount']) ? (float)$input['amount'] : (float)$row['amount'];
     $paid   = isset($input['paid_amount']) ? (float)$input['paid_amount'] : (float)$row['paid_amount'];
-    $status = isset($input['status']) ? trim((string)$input['status']) : $row['status'];
     $notes  = array_key_exists('notes', $input) ? (is_null($input['notes']) ? null : (string)$input['notes']) : null;
 
-    if ($amount < 0 || $paid < 0) Response::error('Amounts must be non-negative', 422);
-    if (!isset($input['status']) || $input['status'] === '') $status = derive_status($amount, $paid);
-    if (!in_array($status, ['paid','unpaid','partial'], true)) Response::error('Invalid status', 422);
+    $status = payment_status($amount, $paid);
 
     $sql = 'UPDATE payments SET amount=?, paid_amount=?, status=?';
     $params = [$amount, $paid, $status];
@@ -121,7 +118,7 @@ if ($method === 'PUT') {
 
     $upd = $pdo->prepare($sql);
     $upd->execute($params);
-    \App\Audit::log('payment.update', 'payment', $id, ['amount' => $amount, 'paid_amount' => $paid, 'status' => $status]);
+    \App\Audit::log('payment.update', 'payment', $id, ['amount' => $amount, 'paid_amount' => $paid, 'status' => $status, 'was_amount' => $row['amount'], 'was_paid' => $row['paid_amount']]);
     Response::json(['ok' => true]);
 }
 
@@ -137,9 +134,10 @@ if ($method === 'DELETE') {
 
 Response::error('Method not allowed', 405);
 
-function derive_status(float $amount, float $paid): string {
-    if ($amount <= 0 && $paid <= 0) return 'unpaid';
-    if ($paid >= $amount && $amount > 0) return 'paid';
-    if ($paid > 0) return 'partial';
-    return 'unpaid';
+/** Status follows the money. A zero charge (waived) counts as paid, same as bulk billing. */
+function payment_status(float $amount, float $paid): string {
+    if ($amount < 0 || $paid < 0) Response::error('Amounts must be non-negative', 422);
+    if ($paid > $amount) Response::error('Paid cannot be more than the amount due / የተከፈለው ከሚጠበቀው ክፍያ ሊበልጥ አይችልም', 422);
+    if ($paid >= $amount) return 'paid';
+    return $paid > 0 ? 'partial' : 'unpaid';
 }

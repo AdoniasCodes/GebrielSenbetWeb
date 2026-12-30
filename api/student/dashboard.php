@@ -1,5 +1,5 @@
 <?php
-// api/student/dashboard.php — everything the logged-in student sees, in one call:
+// api/student/dashboard.php: everything the logged-in student sees, in one call:
 // profile + current class, grades, attendance summary, payments, announcements.
 use App\Database;
 use App\Utils\Response;

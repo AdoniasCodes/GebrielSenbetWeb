@@ -1,5 +1,5 @@
 <?php
-// api/admin/holidays/serving.php — serving assignments for a holiday.
+// api/admin/holidays/serving.php: serving assignments for a holiday.
 // Which department / advancement level serves at which church (and with seniors?).
 // GET    ?holiday_id=  → assignments (with department / level / church names)
 // POST   { holiday_id, department_id, level_id?, church_id?, with_seniors?, notes? }

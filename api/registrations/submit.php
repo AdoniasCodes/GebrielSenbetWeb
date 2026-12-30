@@ -1,5 +1,5 @@
 <?php
-// api/registrations/submit.php — public submission of a registration form.
+// api/registrations/submit.php: public submission of a registration form.
 // POST JSON: { form_id, answers: { <field_id>: value|array }, website: "" }
 //   - CSRF required (X-CSRF-Token header vs session token, minted by /api/auth/csrf.php)
 //   - "website" is a honeypot: if filled, we return success WITHOUT inserting.
@@ -49,7 +49,8 @@ if ($form['status'] === 'closed') {
     Response::error('Registration for this activity is closed / የዚህ ተግባር ምዝገባ ተዘግቷል', 409);
 }
 
-// Flood guard: max 5 submissions per IP per form per hour.
+// Flood guard: max 60 submissions per IP per form per hour. High on purpose:
+// on registration day many families share the church's one connection.
 $ip = $_SERVER['REMOTE_ADDR'] ?? null;
 if ($ip !== null) {
     $flood = $pdo->prepare(
@@ -57,7 +58,7 @@ if ($ip !== null) {
          WHERE form_id = ? AND submitted_ip = ? AND created_at >= (NOW() - INTERVAL 1 HOUR)'
     );
     $flood->execute([$formId, $ip]);
-    if ((int)$flood->fetchColumn() >= 5) {
+    if ((int)$flood->fetchColumn() >= 60) {
         Response::error('Too many submissions. Please try again later / በጣም ብዙ ምዝገባዎች። እባክዎ ቆይተው ይሞክሩ', 429);
     }
 }

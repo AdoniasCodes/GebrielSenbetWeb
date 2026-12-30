@@ -32,13 +32,13 @@ require __DIR__ . '/_partials/page-shell.php';
     <div class="md:col-span-2">
       <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Public video URL</label>
       <input id="f_url" class="input-field" placeholder="https://www.tiktok.com/@user/video/123456..." required />
-      <p id="urlNote" class="text-xs text-ink-soft mt-2">TikTok needs the full <code>/video/&lt;id&gt;</code> URL — the share-link short form (vm.tiktok.com) won't embed.</p>
+      <p id="urlNote" class="text-xs text-ink-soft mt-2">TikTok needs the full <code>/video/&lt;id&gt;</code> URL. The share-link short form (vm.tiktok.com) won't embed.</p>
     </div>
     <div>
       <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Section</label>
       <select id="f_section" class="input-field">
-        <option value="tiktok_latest">Landing — Latest on TikTok</option>
-        <option value="youtube_latest">Landing — Latest on YouTube</option>
+        <option value="tiktok_latest">Landing: Latest on TikTok</option>
+        <option value="youtube_latest">Landing: Latest on YouTube</option>
       </select>
     </div>
     <div>
@@ -72,12 +72,12 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between flex-wrap gap-3">
-    <h2 class="font-display text-lg text-ink">Videos · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">Videos · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
     <div class="flex items-center gap-3">
       <select id="filterSection" class="input-field" style="max-width:240px">
         <option value="">All sections</option>
-        <option value="tiktok_latest">Landing — Latest on TikTok</option>
-        <option value="youtube_latest">Landing — Latest on YouTube</option>
+        <option value="tiktok_latest">Landing: Latest on TikTok</option>
+        <option value="youtube_latest">Landing: Latest on YouTube</option>
       </select>
     </div>
   </header>

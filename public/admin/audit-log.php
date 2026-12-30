@@ -14,7 +14,7 @@ require __DIR__ . '/_partials/page-shell.php';
 ?>
 
 <div class="flex items-center justify-between flex-wrap gap-3">
-  <p class="text-sm text-ink-soft max-w-xl">Tracks who did what, and when. Admin actions only — login/logout aren't recorded yet.</p>
+  <p class="text-sm text-ink-soft max-w-xl">Tracks who did what, and when. Admin actions only: login/logout aren't recorded yet.</p>
   <div class="flex items-center gap-2">
     <select id="filterAction" class="input-field !w-auto !py-2.5">
       <option value="">All actions</option>
@@ -36,7 +36,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">Recent activity · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">Recent activity · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -68,10 +68,10 @@ require __DIR__ . '/_partials/page-shell.php';
         var entity = (r.entity_type || '') + (r.entity_id ? ' #' + r.entity_id : '');
         return '<tr>' +
           '<td class="text-ink-soft text-sm">' + escHtml(fmt(r.created_at)) + '</td>' +
-          '<td>' + escHtml(r.actor_email || '—') + '</td>' +
+          '<td>' + escHtml(r.actor_email || '-') + '</td>' +
           '<td><span class="pill pill-active">' + escHtml(r.action) + '</span></td>' +
-          '<td class="text-ink-soft">' + escHtml(entity || '—') + '</td>' +
-          '<td class="text-ink-soft text-sm">' + escHtml(meta || '—') + '</td>' +
+          '<td class="text-ink-soft">' + escHtml(entity || '-') + '</td>' +
+          '<td class="text-ink-soft text-sm">' + escHtml(meta || '-') + '</td>' +
           '<td class="text-xs text-outline">' + escHtml(r.ip_addr || '') + '</td>' +
         '</tr>';
       }).join('');

@@ -1,5 +1,5 @@
 <?php
-// api/admin/audit-log/index.php — read-only viewer for the activity log
+// api/admin/audit-log/index.php: read-only viewer for the activity log
 
 use App\Database;
 use App\Utils\Response;

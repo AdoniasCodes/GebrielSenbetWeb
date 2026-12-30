@@ -2,18 +2,13 @@
 // api/admin/reset-data/index.php
 // Password-gated "production-ready reset". Admin-guarded + CSRF.
 //   GET                                  -> current row counts (for the UI)
-//   POST {action, password}              -> wipe_clean | load_demo
+//   POST {action, password}              -> wipe_clean | load_demo (password = the admin's own)
 // Keeps the CURRENTLY LOGGED-IN admin + all reference/scaffolding tables.
 use App\Database;
 use App\Utils\Response;
 
 require_once __DIR__ . '/../_guard.php';
 require_csrf_for_write();
-
-const RESET_PASSWORD = 'Panda2022';
-// Fixed password for the generated test accounts (convenience — these are wiped
-// before real launch via "Wipe to clean slate").
-const DEMO_ACCOUNT_PASSWORD = 'demo1234';
 
 $config = app_config();
 $pdo = (new Database($config['db']))->pdo();
@@ -28,7 +23,8 @@ $WIPE_TABLES = [
     'grades', 'payments', 'teacher_subject_assignments', 'student_class_assignments',
     'student_guardians', 'department_memberships', 'notifications',
     'events', 'event_recurrence_rules', 'blog_posts', 'blog_attachments',
-    'video_embeds', 'resources', 'audit_log',
+    'video_embeds', 'resources', 'audit_log', 'notification_reads', 'tasks',
+    'grade_finalizations', 'eligibility_evaluations', 'registration_submissions',
     'students', 'teachers', 'people', 'classes', 'academic_terms',
 ];
 
@@ -52,8 +48,10 @@ if ($method !== 'POST') {
 
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
 $action = $in['action'] ?? '';
-if (!hash_equals(RESET_PASSWORD, (string)($in['password'] ?? ''))) {
-    Response::error('Invalid reset password', 403);
+$own = $pdo->prepare('SELECT password_hash FROM users WHERE id=?');
+$own->execute([(int)($_SESSION['user_id'] ?? 0)]);
+if (!password_verify((string)($in['password'] ?? ''), (string)$own->fetchColumn())) {
+    Response::error('That is not your password', 403);
 }
 if (!in_array($action, ['wipe_clean', 'load_demo'], true)) {
     Response::error('Unknown action', 422);
@@ -83,9 +81,12 @@ function rd_wipe(\PDO $pdo, array $tables, int $keepAdminId): array {
 }
 
 try {
+    $pdo->beginTransaction(); // all or nothing
     $deleted = rd_wipe($pdo, $WIPE_TABLES, $keepAdminId);
 
     if ($action === 'wipe_clean') {
+        $pdo->commit();
+        \App\Audit::log('data.wipe_clean', null, null, $deleted);
         Response::json(['ok' => true, 'action' => 'wipe_clean',
                         'deleted' => $deleted, 'admin_kept_id' => $keepAdminId]);
     }
@@ -94,7 +95,7 @@ try {
     $roles = [];
     foreach ($pdo->query('SELECT id, name FROM roles')->fetchAll() as $r) $roles[$r['name']] = (int)$r['id'];
     foreach (['teacher','student','parent','staff'] as $need) {
-        if (!isset($roles[$need])) Response::error("Role '$need' not seeded — cannot build demo", 500);
+        if (!isset($roles[$need])) Response::error("Role '$need' not seeded, cannot build demo", 500);
     }
 
     $year = date('Y');
@@ -105,17 +106,17 @@ try {
     $termId = (int)$pdo->lastInsertId();
     // 2) class on the first grade level
     $levelId = (int)($pdo->query("SELECT id FROM class_levels WHERE is_archived=0 ORDER BY sort_order, id LIMIT 1")->fetchColumn() ?: 0);
-    if (!$levelId) Response::error('No class_levels (grades) seeded — cannot build demo', 500);
+    if (!$levelId) Response::error('No class_levels (grades) seeded, cannot build demo', 500);
     $pdo->prepare("INSERT INTO classes (level_id, academic_year, name) VALUES (?, ?, 'Section A')")
         ->execute([$levelId, $year]);
     $classId = (int)$pdo->lastInsertId();
     // 3) first subject
     $subjectId = (int)($pdo->query("SELECT id FROM subjects WHERE is_archived=0 ORDER BY id LIMIT 1")->fetchColumn() ?: 0);
-    if (!$subjectId) Response::error('No subjects seeded — cannot build demo', 500);
+    if (!$subjectId) Response::error('No subjects seeded, cannot build demo', 500);
 
     $accounts = [];
     $mkUser = function (string $email, int $roleId) use ($pdo): array {
-        $pw = DEMO_ACCOUNT_PASSWORD;
+        $pw = \App\Utils\Password::generate(12);
         $pdo->prepare('INSERT INTO users (email, password_hash, role_id) VALUES (?,?,?)')
             ->execute([$email, password_hash($pw, PASSWORD_DEFAULT), $roleId]);
         return ['id' => (int)$pdo->lastInsertId(), 'pw' => $pw];
@@ -172,7 +173,7 @@ try {
     }
     $accounts[] = ['role' => 'staff', 'email' => 'test-staff@mekaneselamss.com', 'password' => $stu['pw']];
 
-    // DEPT HEADS — one staff login per (non-archived) department so every
+    // DEPT HEADS, one staff login per (non-archived) department so every
     // department's head view is testable: head-<slug>@mekaneselamss.com
     $depts = $pdo->query("SELECT id, slug, name FROM departments WHERE is_archived=0 ORDER BY sort_order, id")->fetchAll();
     foreach ($depts as $d) {
@@ -190,8 +191,11 @@ try {
     notify_role($pdo, 'student', 'Welcome', 'This is a demo announcement created by the reset tool.',
         ['senderUserId' => $keepAdminId, 'isPublic' => true]);
 
+    $pdo->commit();
+    \App\Audit::log('data.load_demo', null, null, $deleted);
     Response::json(['ok' => true, 'action' => 'load_demo', 'deleted' => $deleted,
-                    'accounts' => $accounts, 'demo_password_note' => 'Shown once — save now.']);
+                    'accounts' => $accounts, 'demo_password_note' => 'Shown once. Save it now.']);
 } catch (\Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
     Response::error('Reset failed: ' . $e->getMessage(), 500);
 }

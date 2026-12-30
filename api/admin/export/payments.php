@@ -1,5 +1,5 @@
 <?php
-// api/admin/export/payments.php — CSV export of payments, optionally scoped to a term
+// api/admin/export/payments.php: CSV export of payments, optionally scoped to a term
 
 use App\Database;
 use App\Utils\Csrf;
@@ -35,9 +35,9 @@ header('Content-Disposition: attachment; filename="payments-' . date('Y-m-d') . 
 
 $out = fopen('php://output', 'w');
 fwrite($out, "\xEF\xBB\xBF");
-fputcsv($out, ['Payment ID','First name','Last name','Term','Academic year','Expected (ETB)','Paid (ETB)','Outstanding (ETB)','Status','Notes','Created','Updated']);
+\App\Utils\Csv::write($out, ['Payment ID','First name','Last name','Term','Academic year','Expected (ETB)','Paid (ETB)','Outstanding (ETB)','Status','Notes','Created','Updated']);
 foreach ($rows as $r) {
-    fputcsv($out, [
+    \App\Utils\Csv::write($out, [
         $r['id'], $r['first_name'], $r['last_name'], $r['term_name'], $r['academic_year'],
         number_format((float)$r['amount'], 2, '.', ''), number_format((float)$r['paid_amount'], 2, '.', ''),
         number_format((float)$r['outstanding'], 2, '.', ''), $r['status'], $r['notes'], $r['created_at'], $r['updated_at'],

@@ -37,6 +37,7 @@ $email = $_SESSION['user_email'] ?? '';
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..700&family=Plus+Jakarta+Sans:wght@400..700&family=Noto+Sans+Ethiopic:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="/assets/js/ec-date.js"></script>
+  <script src="/assets/js/account.js"></script>
   <script>
     tailwind.config = { theme: { extend: {
       colors: {
@@ -66,17 +67,17 @@ $email = $_SESSION['user_email'] ?? '';
 </head>
 <body>
   <header class="sticky top-0 z-40 border-b border-outline-soft/40 bg-surface/85 backdrop-blur-md">
-    <div class="max-w-[1100px] mx-auto px-6 h-16 flex items-center justify-between">
+    <div class="max-w-[1100px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
       <a href="/parent/index.php" class="flex items-center gap-2 text-sm text-primary">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         <span data-en="Back to family" data-am="ወደ ቤተሰብ ተመለስ">Back to family</span>
       </a>
       <div class="flex items-center gap-3">
-        <div data-lang-toggle class="hidden sm:flex items-center bg-surface-mid rounded-full p-0.5 border border-outline-soft/50">
+        <div data-lang-toggle class="flex items-center bg-surface-mid rounded-full p-0.5 border border-outline-soft/50">
           <button data-lang="en" class="seg-active px-3 py-1 text-xs font-semibold rounded-full">EN</button>
           <button data-lang="am" class="px-3 py-1 text-xs font-semibold rounded-full text-ink-soft">አማ</button>
         </div>
-        <button id="logoutBtn" class="text-xs font-semibold uppercase tracking-widestest text-primary border border-outline-soft px-3 py-2 rounded hover:bg-surface-mid">Logout</button>
+        <button id="logoutBtn" class="text-xs font-semibold uppercase tracking-widestest text-primary border border-outline-soft px-3 py-2 rounded hover:bg-surface-mid" data-en="Sign out" data-am="ውጣ">Sign out</button>
       </div>
     </div>
   </header>
@@ -90,15 +91,15 @@ $email = $_SESSION['user_email'] ?? '';
     <div class="grid sm:grid-cols-3 gap-5">
       <div class="stat-card">
         <p class="text-[10px] font-semibold uppercase tracking-widestest text-ink-soft mb-3" data-en="Average score" data-am="አማካይ ውጤት">Average score</p>
-        <p class="font-display text-3xl text-ink leading-none"><span id="avgScore">—</span></p>
+        <p class="font-display text-3xl text-ink leading-none"><span id="avgScore">-</span></p>
       </div>
       <div class="stat-card">
         <p class="text-[10px] font-semibold uppercase tracking-widestest text-ink-soft mb-3" data-en="Outstanding" data-am="ያልተከፈለ">Outstanding</p>
-        <p class="font-display text-3xl text-ink leading-none">ETB <span id="outstanding">—</span></p>
+        <p class="font-display text-3xl text-ink leading-none">ETB <span id="outstanding">-</span></p>
       </div>
       <div class="stat-card">
         <p class="text-[10px] font-semibold uppercase tracking-widestest text-ink-soft mb-3" data-en="Class" data-am="ክፍል">Class</p>
-        <p class="font-display text-lg text-ink leading-tight" id="classLine">—</p>
+        <p class="font-display text-lg text-ink leading-tight" id="classLine">-</p>
       </div>
     </div>
 
@@ -155,7 +156,7 @@ $email = $_SESSION['user_email'] ?? '';
       var d = await api('/api/parent/grades/index.php?student_id=' + STUDENT_ID);
       var rows = d.data || [];
       var tbody = document.getElementById('gradesTbody');
-      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-ink-soft py-12">No grades yet.</td></tr>'; document.getElementById('avgScore').textContent = '—'; return; }
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-ink-soft py-12">No grades yet.</td></tr>'; document.getElementById('avgScore').textContent = '-'; return; }
       var sum = 0;
       tbody.innerHTML = rows.map(function(g){
         sum += parseFloat(g.score || 0);
@@ -214,7 +215,7 @@ $email = $_SESSION['user_email'] ?? '';
 
   document.getElementById('logoutBtn').addEventListener('click', async function(){
     try { await api('/api/auth/logout.php', { method:'POST' }); window.location.href = '/'; }
-    catch(e) { alert(e.message); }
+    catch(e) { gs.alert(e.message); }
   });
 
   loadProfile();

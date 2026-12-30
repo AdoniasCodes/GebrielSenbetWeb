@@ -43,10 +43,13 @@ if ($method === 'PUT') {
     $id = (int)($input['id'] ?? 0);
     $name = trim($input['name'] ?? '');
     if ($id <= 0 || $name === '') { Response::error('id and name are required', 422); }
+    $ex = $pdo->prepare('SELECT 1 FROM education_tracks WHERE id = ? AND is_archived = 0');
+    $ex->execute([$id]);
+    if (!$ex->fetch()) { Response::error('Track not found', 404); }
     try {
         $stmt = $pdo->prepare('UPDATE education_tracks SET name = ? WHERE id = ?');
         $stmt->execute([$name, $id]);
-        if ($stmt->rowCount() === 0) { Response::error('Track not found or no change', 404); }
+    \App\Audit::log('track.update', 'track', $id);
         Response::json(['message' => 'Track updated']);
     } catch (\PDOException $e) {
         if ((int)$e->getCode() === 23000) {
@@ -63,6 +66,7 @@ if ($method === 'DELETE') {
     $stmt = $pdo->prepare('UPDATE education_tracks SET is_archived = 1, archived_at = NOW() WHERE id = ? AND is_archived = 0');
     $stmt->execute([$id]);
     if ($stmt->rowCount() === 0) { Response::error('Track not found or already archived', 404); }
+    \App\Audit::log('track.archive', 'track', $id);
     Response::json(['message' => 'Track archived']);
 }
 

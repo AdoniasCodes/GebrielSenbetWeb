@@ -1,5 +1,5 @@
 <?php
-// api/staff/_guard.php — guard for the staff (department-head) area.
+// api/staff/_guard.php: guard for the staff (department-head) area.
 // Allows role 'staff' (scoped to the departments their person heads) and 'admin'
 // (full scope). Provides staff_headed_department_ids() and staff_assert_dept().
 
@@ -39,7 +39,9 @@ function staff_headed_department_ids(): array {
         'SELECT DISTINCT dm.department_id
          FROM department_memberships dm
          JOIN people p ON p.id = dm.person_id
-         WHERE p.user_id = ? AND dm.is_head = 1 AND dm.is_archived = 0'
+         JOIN departments d ON d.id = dm.department_id AND d.is_archived = 0
+         WHERE p.user_id = ? AND p.is_archived = 0 AND dm.is_head = 1 AND dm.is_archived = 0
+           AND (dm.ended_at IS NULL OR dm.ended_at >= CURDATE())'
     );
     $stmt->execute([$uid]);
     return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));

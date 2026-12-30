@@ -1,5 +1,5 @@
 <?php
-// api/admin/resources/index.php — files & links shared per grade or department.
+// api/admin/resources/index.php: files & links shared per grade or department.
 use App\Database;
 use App\Utils\Response;
 

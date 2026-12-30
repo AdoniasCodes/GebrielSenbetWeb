@@ -1,5 +1,5 @@
 <?php
-// api/staff/events.php — department-head approval workflow for events.
+// api/staff/events.php: department-head approval workflow for events.
 //   GET  [?department_id=]                                       -> events for headed depts (pending first)
 //   POST {action:'approve'|'reject', id}                         -> decide a proposal in a headed dept
 //   POST {action:'create', department_id,title,description?,

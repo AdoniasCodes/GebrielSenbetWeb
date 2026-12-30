@@ -14,7 +14,7 @@ require __DIR__ . '/_partials/page-shell.php';
 ?>
 
 <div class="flex items-center justify-between flex-wrap gap-3">
-  <p class="text-sm text-ink-soft max-w-xl">A class is a specific cohort within a level for a given academic year (e.g. Grade 1 — Section A — 2025/2026).</p>
+  <p class="text-sm text-ink-soft max-w-xl">A class is a specific cohort within a level for a given academic year (e.g. Grade 1, Section A, 2025/2026).</p>
   <button id="newBtn" class="btn-primary">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     <span>New Class</span>
@@ -34,7 +34,7 @@ require __DIR__ . '/_partials/page-shell.php';
     </div>
     <div class="md:col-span-1">
       <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Department</label>
-      <select id="f_department" class="input-field"><option value="">— none —</option></select>
+      <select id="f_department" class="input-field"><option value="">None</option></select>
     </div>
     <div>
       <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Academic year</label>
@@ -54,7 +54,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">All classes · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">All classes · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -97,9 +97,9 @@ require __DIR__ . '/_partials/page-shell.php';
     tbody.innerHTML = all.map(function (c) {
       var pill = c.is_archived == 1 ? '<span class="pill pill-archived">Archived</span>' : '<span class="pill pill-active">Active</span>';
       return '<tr>' +
-        '<td class="text-ink-soft">'+escHtml(c.track_name||'—')+'</td>' +
+        '<td class="text-ink-soft">'+escHtml(c.track_name||'-')+'</td>' +
         '<td>'+escHtml(c.level_name)+'</td>' +
-        '<td class="text-ink-soft">'+escHtml(c.department_name||'—')+'</td>' +
+        '<td class="text-ink-soft">'+escHtml(c.department_name||'-')+'</td>' +
         '<td class="text-ink-soft">'+escHtml(c.academic_year)+'</td>' +
         '<td class="font-medium">'+escHtml(c.name)+'</td>' +
         '<td>'+pill+'</td>' +
@@ -121,7 +121,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
   function fillDepartmentSelect() {
     var sel = document.getElementById('f_department');
-    sel.innerHTML = '<option value="">— none —</option>' + departments.map(function (d) {
+    sel.innerHTML = '<option value="">None</option>' + departments.map(function (d) {
       return '<option value="'+d.id+'">'+escHtml(d.name || d.name_am || ('#'+d.id))+'</option>';
     }).join('');
   }

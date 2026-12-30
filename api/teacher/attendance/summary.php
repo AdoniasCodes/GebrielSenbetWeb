@@ -1,10 +1,10 @@
 <?php
-// api/teacher/attendance/summary.php — per-student attendance % for a class in a
+// api/teacher/attendance/summary.php: per-student attendance % for a class in a
 // term (Phase 2.3). Read-only.
 //   GET ?class_id=&term_id=  -> { data: [ {student_id, first_name, last_name,
 //                                          present, late, absent, excused, rate}, ... ] }
 // Rate uses the canonical formula (present+late)/(present+late+absent), excused
-// excluded — same as the student dashboard and eligibility engine.
+// excluded, same as the student dashboard and eligibility engine.
 use App\Utils\Response;
 
 require_once __DIR__ . '/../_guard.php';

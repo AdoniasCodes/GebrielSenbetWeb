@@ -1,5 +1,5 @@
 <?php
-// api/admin/stats/index.php — dashboard summary counts for admin overview
+// api/admin/stats/index.php: dashboard summary counts for admin overview
 
 use App\Database;
 use App\Utils\Response;
@@ -22,7 +22,7 @@ $activeClasses = (int)$stmt->fetch()['c'];
 $stmt = $pdo->query("SELECT COUNT(*) AS c FROM users u JOIN roles r ON r.id=u.role_id WHERE r.name='teacher' AND u.is_archived=0");
 $activeTeachers = (int)$stmt->fetch()['c'];
 
-// Current term — pick row with is_current=1, else nearest by date
+// Current term, pick row with is_current=1, else nearest by date
 $stmt = $pdo->query("SELECT * FROM academic_terms WHERE is_current=1 AND is_archived=0 LIMIT 1");
 $currentTerm = $stmt->fetch();
 if (!$currentTerm) {
@@ -85,14 +85,8 @@ $stmt = $pdo->query("
 $recentEnrollments = $stmt->fetchAll();
 
 // Upcoming events (next 5 within 30 days)
-$stmt = $pdo->query("
-    SELECT id, title, description, start_datetime, end_datetime, is_recurring
-    FROM events
-    WHERE is_archived=0 AND start_datetime >= NOW() AND start_datetime <= DATE_ADD(NOW(), INTERVAL 30 DAY)
-    ORDER BY start_datetime ASC
-    LIMIT 5
-");
-$upcomingEvents = $stmt->fetchAll();
+require_once __DIR__ . '/../../events_lib.php';
+$upcomingEvents = events_upcoming($pdo, 5, 30);
 
 Response::json([
     'stats' => [

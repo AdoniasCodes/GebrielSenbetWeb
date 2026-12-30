@@ -1,5 +1,5 @@
 <?php
-// api/parent/announcements/index.php — announcements relevant to the parent.
+// api/parent/announcements/index.php: announcements relevant to the parent.
 // Includes: any is_public announcement, anything targeted at role=parent, and
 // (per child) any department- or class-targeted announcement for a department
 // the child belongs to / the child's current active class.

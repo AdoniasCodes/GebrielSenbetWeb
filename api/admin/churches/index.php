@@ -1,5 +1,5 @@
 <?php
-// api/admin/churches/index.php — the churches/locations the school serves.
+// api/admin/churches/index.php: the churches/locations the school serves.
 // GET    /api/admin/churches?include_archived=
 // POST   body: { name, name_am?, short_name? }
 // PUT    body: { id, name?, name_am?, short_name? }

@@ -3,7 +3,7 @@
 namespace App;
 
 /**
- * Audit::log() — best-effort write to audit_log. Catches all errors so logging
+ * Audit::log(), best-effort write to audit_log. Catches all errors so logging
  * never breaks a request (e.g., during the brief window where migration 006
  * has not yet been applied on production).
  */

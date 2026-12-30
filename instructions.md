@@ -51,9 +51,8 @@ DEMO_PASSWORD='the-password' php scripts/seed_demo_users.php --verify --base-url
     APP_DB_PASS=... DEMO_PASSWORD='...' php scripts/seed_demo_users.php
   DEMO_PASSWORD='...' php scripts/seed_demo_users.php --verify
   ```
-  **GOTCHA, empty DB password won't work.** `config/config.php` uses
-  `getenv('APP_DB_PASS') ?: 'Panda2022!!'`, so an *empty* `APP_DB_PASS=''` is
-  falsy and silently falls back to the PROD password (login then fails). Local
+  **GOTCHA, empty DB password won't work.** An empty `APP_DB_PASS=''` counts as
+  "not set", so `config/config.php` uses its built-in value and login fails. Local
   MySQL `root` has no password, so you can't use it via the app. Fix once:
   ```sh
   mysql -u root -e "CREATE USER IF NOT EXISTS 'gsb'@'localhost' IDENTIFIED BY 'gsblocal';
@@ -315,3 +314,29 @@ not the seeder, and will 401 if only the seeder has been run.
 `field_type` and `is_required` like the lib does. It is documented as a frozen
 contract at the top of the file because the landing JS consumes it. A test that
 reads the lib's key names off the public feed will silently see nulls.
+
+## Deploy and update the database (current way, since 2026-12-30)
+
+1. Back up first: cPanel > Backup > Download a MySQL Database Backup.
+2. Push to `main`, then cPanel > Git Version Control > Manage > Pull or Deploy >
+   Update from Remote, then Deploy HEAD Commit.
+3. Straight after, sign in as admin > Settings > "Update database". No token needed.
+   Until this is done, pages that use a new column fail.
+
+Server-only values go in `config/config.local.php` on the host (never committed). It
+returns an array shaped like `config/config.php` and overrides it.
+
+## Behaviour checks
+
+`scripts/test_behaviour.py` (49 checks, about 20 seconds). It writes rows, so it refuses
+anything but localhost and a database with "test" in its name.
+
+1. Create an empty test database, start
+   `php -d display_errors=0 -d error_log=/tmp/gsb.log -S 127.0.0.1:8099 -t public` against it
+   (`PHP_CLI_SERVER_WORKERS=4` makes it faster), POST the migrate endpoint. Without
+   `display_errors=0` a crash comes back as 200 and the checks miss it.
+2. Add the admin `admin@local.test` / `admin1234`, then run `php db/seeds/demo_seed.php`.
+3. `GSB_DB=<name> python3 scripts/test_behaviour.py`. All must pass, and the log must be empty.
+
+The live server is MariaDB 10.11 with PHP 8.1. New migrations must be tried on MariaDB,
+not only on local MySQL. To test for another port, use `APP_DB_HOST='127.0.0.1;port=33107'`.

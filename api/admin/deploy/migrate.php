@@ -1,7 +1,8 @@
 <?php
 // api/admin/deploy/migrate.php
 // Secure migration runner for cPanel shared hosting.
-// Protection: requires POST and X-DEPLOY-TOKEN header to match config app.deploy_token.
+// Protection: POST, plus EITHER a signed-in admin with a CSRF token (the button in
+// admin > Settings) OR an X-DEPLOY-TOKEN header matching config app.deploy_token.
 
 use App\Database;
 use App\Utils\Response;
@@ -14,7 +15,8 @@ $expected = $config['app']['deploy_token'] ?? '';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     Response::error('Method Not Allowed', 405);
 }
-if ($expected === '' || $expected === 'CHANGE_ME_DEPLOY_TOKEN' || !hash_equals($expected, $token)) {
+$isAdmin = ($_SESSION['role_name'] ?? '') === 'admin' && \App\Utils\Csrf::validate($config['app']['csrf_header']);
+if (!$isAdmin && ($expected === '' || $expected === 'CHANGE_ME_DEPLOY_TOKEN' || !hash_equals($expected, $token))) {
     Response::error('Forbidden', 403);
 }
 
@@ -74,6 +76,7 @@ function _migration_artifact_present(\PDO $pdo, string $filename): ?bool {
         '030_event_details.sql'            => "SELECT 1 FROM app_settings WHERE setting_key='migration_030_applied' LIMIT 1",
         '031_seed_real_events.sql'         => "SELECT 1 FROM app_settings WHERE setting_key='migration_031_applied' LIMIT 1",
         '032_announcement_pinboard.sql'    => "SELECT 1 FROM app_settings WHERE setting_key='migration_032_applied' LIMIT 1",
+        '033_active_uniques_and_notice_expiry.sql' => "SELECT 1 FROM app_settings WHERE setting_key='migration_033_applied' LIMIT 1",
     ];
     if (!isset($checks[$filename])) return null;
     try {

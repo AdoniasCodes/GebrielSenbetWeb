@@ -1,5 +1,5 @@
 <?php
-// api/staff/notifications.php — announcement notices reaching this staff/dept-head.
+// api/staff/notifications.php: announcement notices reaching this staff/dept-head.
 //   GET       -> user-, role:staff- and department-targeted rows for me
 //   POST {id} -> mark one as read (notification_reads, idempotent)
 // New in Phase 2.1: staff had no inbox, so "event proposed → dept head" had

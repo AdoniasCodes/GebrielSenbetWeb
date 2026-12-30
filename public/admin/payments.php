@@ -49,21 +49,21 @@ require __DIR__ . '/_partials/page-shell.php';
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
   <div class="stat-card border-t-olive">
     <p class="text-[10px] font-semibold uppercase tracking-widestest text-ink-soft mb-3">Expected</p>
-    <p class="font-display text-3xl text-ink leading-none">ETB <span id="totExpected">—</span></p>
+    <p class="font-display text-3xl text-ink leading-none">ETB <span id="totExpected">-</span></p>
   </div>
   <div class="stat-card border-t-gold-soft">
     <p class="text-[10px] font-semibold uppercase tracking-widestest text-ink-soft mb-3">Paid</p>
-    <p class="font-display text-3xl text-ink leading-none">ETB <span id="totPaid">—</span></p>
+    <p class="font-display text-3xl text-ink leading-none">ETB <span id="totPaid">-</span></p>
   </div>
   <div class="stat-card" style="border-top-color:#ba1a1a;">
     <p class="text-[10px] font-semibold uppercase tracking-widestest text-ink-soft mb-3">Outstanding</p>
-    <p class="font-display text-3xl text-error leading-none">ETB <span id="totOutstanding">—</span></p>
+    <p class="font-display text-3xl text-error leading-none">ETB <span id="totOutstanding">-</span></p>
   </div>
 </div>
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">Payments · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">Payments · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -85,12 +85,6 @@ require __DIR__ . '/_partials/page-shell.php';
     <input type="hidden" id="f_id" />
     <div><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Expected (ETB)</label><input id="f_amount" type="number" step="0.01" min="0" class="input-field" required /></div>
     <div><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Paid (ETB)</label><input id="f_paid" type="number" step="0.01" min="0" class="input-field" /></div>
-    <div>
-      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Status</label>
-      <select id="f_status" class="input-field">
-        <option value="">Auto-derive</option><option value="paid">Paid</option><option value="partial">Partial</option><option value="unpaid">Unpaid</option>
-      </select>
-    </div>
     <div class="md:col-span-3"><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Notes</label><textarea id="f_notes" class="input-field" rows="2"></textarea></div>
     <div class="md:col-span-3 flex items-center gap-3">
       <button type="submit" class="btn-primary">Save</button>
@@ -203,7 +197,6 @@ require __DIR__ . '/_partials/page-shell.php';
     document.getElementById('f_id').value = p.id;
     document.getElementById('f_amount').value = p.amount;
     document.getElementById('f_paid').value = p.paid_amount;
-    document.getElementById('f_status').value = '';
     document.getElementById('f_notes').value = p.notes || '';
     editPanel.classList.remove('hidden');
     editPanel.scrollIntoView({ behavior:'smooth', block:'center' });
@@ -213,7 +206,6 @@ require __DIR__ . '/_partials/page-shell.php';
   document.getElementById('markPaid').addEventListener('click', function () {
     var amt = document.getElementById('f_amount').value;
     document.getElementById('f_paid').value = amt;
-    document.getElementById('f_status').value = 'paid';
   });
 
   document.getElementById('editForm').addEventListener('submit', async function (e) {
@@ -223,7 +215,6 @@ require __DIR__ . '/_partials/page-shell.php';
       id: parseInt(document.getElementById('f_id').value, 10),
       amount: parseFloat(document.getElementById('f_amount').value || '0'),
       paid_amount: parseFloat(document.getElementById('f_paid').value || '0'),
-      status: document.getElementById('f_status').value,
       notes: document.getElementById('f_notes').value,
     };
     try {

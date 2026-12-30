@@ -1,5 +1,5 @@
 <?php
-// api/staff/resources.php — files & links scoped to the departments the user heads.
+// api/staff/resources.php: files & links scoped to the departments the user heads.
 // GET ?department_id= (optional) | POST (multipart file or JSON link) | DELETE {id}
 
 use App\Utils\Response;

@@ -1,5 +1,5 @@
 <?php
-// api/teacher/dept-attendance.php — department-wide roll-call (context_type='department').
+// api/teacher/dept-attendance.php: department-wide roll-call (context_type='department').
 //   GET  ?department_id=&date=  -> dept roster with each person's status for that
 //                                  day, plus the department's recent sessions
 //   POST {department_id, session_date, title?, records:[{person_id,status,notes?}]}
@@ -13,17 +13,6 @@ require_csrf_for_write();
 $pdo = tch_pdo();
 $method = $_SERVER['REQUEST_METHOD'];
 $VALID = ['present', 'absent', 'late', 'excused'];
-
-function tda_find_session(PDO $pdo, int $deptId, string $date): ?int {
-    $st = $pdo->prepare(
-        "SELECT id FROM attendance_sessions
-         WHERE context_type='department' AND context_id=? AND session_date=? AND is_archived=0
-         ORDER BY id DESC LIMIT 1"
-    );
-    $st->execute([$deptId, $date]);
-    $id = $st->fetchColumn();
-    return $id ? (int)$id : null;
-}
 
 function tda_roster(PDO $pdo, int $deptId): array {
     $st = $pdo->prepare(
@@ -44,7 +33,7 @@ if ($method === 'GET') {
     if ($deptId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) Response::error('department_id and date are required', 422);
     teacher_assert_department($deptId);
 
-    $sessionId = tda_find_session($pdo, $deptId, $date);
+    $sessionId = attendance_find_session($pdo, 'department', $deptId, $date);
     $existing = [];
     if ($sessionId) {
         $r = $pdo->prepare('SELECT person_id, status FROM attendance_records WHERE session_id=?');
@@ -75,10 +64,11 @@ if ($method === 'POST') {
     $records = $in['records'] ?? [];
     if ($deptId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$date)) Response::error('department_id and session_date are required', 422);
     teacher_assert_department($deptId);
+    attendance_assert_date((string)$date);
     if (!is_array($records) || !$records) Response::error('No records to save', 422);
 
     // Only people who are actual (student) members of this department may be
-    // marked — reject smuggled person_ids, same discipline as class attendance.
+    // marked, reject smuggled person_ids, same discipline as class attendance.
     $al = $pdo->prepare(
         'SELECT DISTINCT s.person_id
          FROM department_memberships dm
@@ -99,16 +89,8 @@ if ($method === 'POST') {
     }
     if (!$valid) Response::error('No valid records for this department', 422);
 
-    $sessionId = tda_find_session($pdo, $deptId, $date);
-    if (!$sessionId) {
-        $termId = attendance_term_for_date($pdo, $date); // Phase 2.3: term from the date
-        $ins = $pdo->prepare(
-            "INSERT INTO attendance_sessions (context_type, context_id, session_date, term_id, title, created_by_user_id)
-             VALUES ('department', ?, ?, ?, ?, ?)"
-        );
-        $ins->execute([$deptId, $date, $termId, $title, (int)($_SESSION['user_id'] ?? 0)]);
-        $sessionId = (int)$pdo->lastInsertId();
-    } elseif ($title !== null) {
+    [$sessionId, $existing] = attendance_open_session($pdo, 'department', $deptId, $date, $title);
+    if ($existing && $title !== null) {
         $pdo->prepare('UPDATE attendance_sessions SET title=? WHERE id=?')->execute([$title, $sessionId]);
     }
     $up = $pdo->prepare(

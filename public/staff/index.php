@@ -30,9 +30,10 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
     window.gs = {};
     gs.ensureCsrf = async function(){ var t=sessionStorage.getItem('csrf_token'); if(!t){ var r=await fetch('/api/auth/csrf.php'); t=(await r.json()).csrf_token; sessionStorage.setItem('csrf_token',t);} return t; };
     gs.api = async function(url,opts){ opts=opts||{}; opts.headers=opts.headers||{}; if(opts.body&&!opts.headers['Content-Type'])opts.headers['Content-Type']='application/json'; if(['POST','PUT','PATCH','DELETE'].indexOf((opts.method||'GET').toUpperCase())>=0)opts.headers['X-CSRF-Token']=await gs.ensureCsrf(); var res=await fetch(url,opts); var d; try{d=await res.json();}catch(e){d={};} if(!res.ok)throw new Error(d.error||('HTTP '+res.status)); return d; };
-    gs.toast = function(msg,type){ var bg={info:'#384700',error:'#ba1a1a',success:'#384700'}[type]||'#384700'; var t=document.createElement('div'); t.style.cssText='position:fixed;bottom:24px;right:24px;background:'+bg+';color:#fff;padding:14px 20px;border-radius:6px;z-index:9999;font-size:14px;'; t.textContent=msg; document.body.appendChild(t); setTimeout(function(){t.remove();},3000); };
+    gs.toast = function(msg,type){ if(type==='error') return gs.alert(msg); var bg={info:'#384700',error:'#ba1a1a',success:'#384700'}[type]||'#384700'; var t=document.createElement('div'); t.style.cssText='position:fixed;bottom:24px;right:24px;background:'+bg+';color:#fff;padding:14px 20px;border-radius:6px;z-index:9999;font-size:14px;'; t.textContent=msg; document.body.appendChild(t); setTimeout(function(){t.remove();},3000); };
     gs.confirm = function(m){ return Promise.resolve(window.confirm(m)); };
   </script>
+  <script src="/assets/js/account.js"></script>
   <style>
     html,body{background:#f4f7fc;} .font-display{font-family:'Newsreader','Noto Serif Ethiopic',serif;} .ethiopic{font-family:'Noto Sans Ethiopic',serif;}
     .seg-active{background:#fed175;color:#16357e;}
@@ -53,13 +54,13 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
   </style>
 </head>
 <body class="font-body text-ink">
-<div class="max-w-6xl mx-auto px-6 py-8">
-  <header class="flex items-center justify-between mb-8">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+  <header class="flex flex-wrap items-center justify-between gap-3 mb-8">
     <div>
       <p class="text-[10px] font-semibold uppercase tracking-widestest text-gold mb-1" data-en="Department Head" data-am="የክፍል ሃላፊ">Department Head</p>
       <h1 class="font-display text-2xl text-primary" data-en="My Departments" data-am="የእኔ ክፍሎች">My Departments</h1>
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2 sm:gap-3">
       <button id="notifBell" class="relative p-2 text-ink-soft hover:text-primary" aria-label="Notifications">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
         <span id="notifBadge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-error text-white text-[10px] font-bold flex items-center justify-center">0</span>
@@ -93,10 +94,10 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
     <section class="lg:col-span-2 space-y-6">
       <div id="empty" class="panel p-12 text-center text-ink-soft" data-en="Select a department to manage its members and levels." data-am="አባላትና ደረጃዎችን ለማስተዳደር ክፍል ይምረጡ።">Select a department to manage its members and levels.</div>
       <div id="detail" class="hidden space-y-6">
-        <div class="panel px-6 py-5"><h2 id="detName" class="font-display text-xl text-ink">—</h2><p id="detSub" class="text-sm text-ink-soft mt-1"></p></div>
+        <div class="panel px-6 py-5"><h2 id="detName" class="font-display text-xl text-ink">-</h2><p id="detSub" class="text-sm text-ink-soft mt-1"></p></div>
 
         <div class="panel">
-          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Levels" data-am="ደረጃዎች">Levels</span> · <span id="lvlCount" class="text-ink-soft text-sm">—</span></h3></header>
+          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Levels" data-am="ደረጃዎች">Levels</span> · <span id="lvlCount" class="text-ink-soft text-sm">-</span></h3></header>
           <div class="p-4">
             <div id="levelList" class="space-y-2 mb-3"></div>
             <form id="levelForm" class="flex flex-wrap items-end gap-2 bg-surface-low rounded p-3 border border-outline-soft/30">
@@ -113,13 +114,13 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
           <div class="p-4">
             <div style="overflow-x:auto"><table class="data">
               <thead><tr><th data-en="Name" data-am="ስም">Name</th><th data-en="Level" data-am="ደረጃ">Level</th><th data-en="Attendance (all-time)" data-am="መገኘት (ጠቅላላ)">Attendance (all-time)</th><th data-en="This term" data-am="የዚህ ወቅት">This term</th><th data-en="Serving" data-am="አገልግሎት">Serving</th></tr></thead>
-              <tbody id="eligBody"><tr><td colspan="5" class="text-center text-ink-soft py-6">—</td></tr></tbody>
+              <tbody id="eligBody"><tr><td colspan="5" class="text-center text-ink-soft py-6">-</td></tr></tbody>
             </table></div>
           </div>
         </div>
 
         <div class="panel">
-          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Resources" data-am="ግብዓቶች">Resources</span> · <span id="resCount" class="text-ink-soft text-sm">—</span></h3></header>
+          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Resources" data-am="ግብዓቶች">Resources</span> · <span id="resCount" class="text-ink-soft text-sm">-</span></h3></header>
           <div class="p-4">
             <div id="resList" class="space-y-2 mb-3"></div>
             <div class="flex flex-wrap gap-3">
@@ -138,7 +139,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
         </div>
 
         <div class="panel">
-          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Events" data-am="ዝግጅቶች">Events</span> · <span id="evtCount" class="text-ink-soft text-sm">—</span></h3></header>
+          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Events" data-am="ዝግጅቶች">Events</span> · <span id="evtCount" class="text-ink-soft text-sm">-</span></h3></header>
           <div class="p-4 space-y-4">
             <div>
               <p class="lbl" data-en="Pending proposals" data-am="በመጠባበቅ ላይ ያሉ ሐሳቦች">Pending proposals</p>
@@ -175,7 +176,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
         </div>
 
         <div class="panel">
-          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Members" data-am="አባላት">Members</span> · <span id="memCount" class="text-ink-soft text-sm">—</span></h3></header>
+          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Members" data-am="አባላት">Members</span> · <span id="memCount" class="text-ink-soft text-sm">-</span></h3></header>
           <div class="p-4">
             <div class="mb-4 space-y-3">
               <div class="flex items-center gap-1 bg-surface-mid rounded-full p-0.5 w-max border border-outline-soft/50">
@@ -188,8 +189,8 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
                   <select id="ax_type" class="input-field"><option value="teacher" data-en="Teacher" data-am="መምህር">Teacher</option><option value="student" data-en="Student" data-am="ተማሪ">Student</option><option value="" data-en="Anyone" data-am="ማንኛውም">Anyone</option></select></div>
                 <div class="flex-1 min-w-[200px]"><label class="lbl" data-en="Search person" data-am="ሰው ፈልግ">Search person</label>
                   <input id="ax_search" class="input-field" placeholder="Name or phone…" autocomplete="off" />
-                  <select id="ax_person" class="input-field mt-2"><option value="">—</option></select></div>
-                <div class="min-w-[120px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="ax_level" class="input-field"><option value="">—</option></select></div>
+                  <select id="ax_person" class="input-field mt-2"><option value="">-</option></select></div>
+                <div class="min-w-[120px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="ax_level" class="input-field"><option value="">-</option></select></div>
                 <div class="min-w-[100px]"><label class="lbl" data-en="Title" data-am="ሚና">Title</label><input id="ax_title" class="input-field" /></div>
                 <button type="submit" class="btn-primary" data-en="Add" data-am="ጨምር">Add</button>
               </form>
@@ -201,7 +202,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
                 <div class="flex-1 min-w-[160px]"><label class="lbl" data-en="Email" data-am="ኢሜይል">Email</label><input id="cn_email" type="email" class="input-field" /></div>
                 <div class="min-w-[110px]"><label class="lbl" data-en="Phone" data-am="ስልክ">Phone</label><input id="cn_phone" class="input-field" /></div>
                 <div class="min-w-[130px]"><label class="lbl" data-en="Password (optional)" data-am="የይለፍ ቃል (አማራጭ)">Password (optional)</label><input id="cn_password" class="input-field" /></div>
-                <div class="min-w-[110px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="cn_level" class="input-field"><option value="">—</option></select></div>
+                <div class="min-w-[110px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="cn_level" class="input-field"><option value="">-</option></select></div>
                 <button type="submit" class="btn-primary" data-en="Create &amp; add" data-am="ፍጠርና ጨምር">Create &amp; add</button>
               </form>
 
@@ -215,7 +216,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
         </div>
 
         <div class="panel">
-          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Public registrations" data-am="የይፋ ምዝገባዎች">Public registrations</span> · <span id="regCount" class="text-ink-soft text-sm">—</span></h3></header>
+          <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between"><h3 class="font-display text-base"><span data-en="Public registrations" data-am="የይፋ ምዝገባዎች">Public registrations</span> · <span id="regCount" class="text-ink-soft text-sm">-</span></h3></header>
           <div class="p-4"><div id="regForms" class="space-y-4"><p class="text-sm text-ink-soft" data-en="No registration form for this department." data-am="ለዚህ ክፍል የምዝገባ ቅጽ የለም።">No registration form for this department.</p></div></div>
         </div>
       </div>
@@ -386,7 +387,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
   async function loadEligibility(id){ try{ var r=await gs.api('/api/staff/eligibility.php?department_id='+id); eligibility=r; renderEligibility(); }catch(e){ eligibility=null; renderEligibility(); } }
   function renderEligibility(){
     var b=v('eligBody'); if(!b) return;
-    if(!eligibility){ b.innerHTML='<tr><td colspan="4" class="text-center text-ink-soft py-6">—</td></tr>'; v('eligNote').textContent=''; return; }
+    if(!eligibility){ b.innerHTML='<tr><td colspan="4" class="text-center text-ink-soft py-6">-</td></tr>'; v('eligNote').textContent=''; return; }
     var m=eligibility.members||[];
     v('eligNote').textContent=(curLang()==='am'?'ዝቅተኛ መገኘት ':'min ')+eligibility.threshold+'%';
     if(!m.length){ b.innerHTML='<tr><td colspan="4" class="text-center text-ink-soft py-6" data-en="No members." data-am="አባል የለም።">No members.</td></tr>'; return; }
@@ -396,9 +397,9 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
       if(!x.has_data){ serving='<span class="pill pill-archived">'+(curLang()==='am'?'መረጃ የለም':'no data')+'</span>'; }
       else if(x.eligible){ serving='<span class="pill pill-active">'+(curLang()==='am'?'ብቁ':'eligible')+'</span>'; }
       else { serving='<span class="pill" style="background:rgba(186,26,26,0.1);color:#ba1a1a">'+(curLang()==='am'?'ብቁ አይደለም':'not eligible')+'</span>'; }
-      var rate=x.has_data?(x.rate+'% ('+x.attended+'/'+x.total+')'):'—';
-      var termRate=(x.term_total&&x.term_total>0)?(x.term_rate+'% ('+x.term_attended+'/'+x.term_total+')'):'—';
-      return '<tr><td class="font-medium">'+escHtml(x.name)+'</td><td class="ethiopic text-ink-soft">'+escHtml(lvl||'—')+'</td><td class="text-ink-soft text-sm">'+rate+'</td><td class="text-ink-soft text-sm">'+termRate+'</td><td>'+serving+'</td></tr>';
+      var rate=x.has_data?(x.rate+'% ('+x.attended+'/'+x.total+')'):'-';
+      var termRate=(x.term_total&&x.term_total>0)?(x.term_rate+'% ('+x.term_attended+'/'+x.term_total+')'):'-';
+      return '<tr><td class="font-medium">'+escHtml(x.name)+'</td><td class="ethiopic text-ink-soft">'+escHtml(lvl||'-')+'</td><td class="text-ink-soft text-sm">'+rate+'</td><td class="text-ink-soft text-sm">'+termRate+'</td><td>'+serving+'</td></tr>';
     }).join('');
   }
 
@@ -408,14 +409,14 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
     w.innerHTML=levels.map(function(l){ return '<div class="flex items-center justify-between gap-2 bg-surface-low rounded px-3 py-2 border border-outline-soft/30"><span class="text-sm '+(curLang()==='am'?'ethiopic':'')+'">#'+l.rank+' '+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+' <span class="text-xs text-ink-soft">('+l.member_count+')</span></span><button class="btn-icon danger" data-dellevel="'+l.id+'" title="Remove"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>'; }).join('');
   }
   function fillLevelSelect(){
-    var opts='<option value="">'+(curLang()==='am'?'— ደረጃ የለም':'— No level')+'</option>'+levels.map(function(l){return '<option value="'+l.id+'">'+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+'</option>';}).join('');
+    var opts='<option value="">'+(curLang()==='am'?'ደረጃ የለም':'No level')+'</option>'+levels.map(function(l){return '<option value="'+l.id+'">'+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+'</option>';}).join('');
     ['ax_level','cn_level'].forEach(function(id){ var el=v(id); if(el){ var cur=el.value; el.innerHTML=opts; el.value=cur; } });
   }
 
   async function loadRoster(id){ try{ var r=await gs.api('/api/staff/members.php?department_id='+id); roster=r.data||[]; renderRoster(); }catch(e){gs.toast(e.message,'error');} }
   function renderRoster(){ v('memCount').textContent=roster.length; var b=v('memBody');
     if(!roster.length){ b.innerHTML='<tr><td colspan="4" class="text-center text-ink-soft py-8" data-en="No members yet." data-am="አባል የለም።">No members yet.</td></tr>'; return; }
-    b.innerHTML=roster.map(function(m){ var lo='<option value="">—</option>'+levels.map(function(l){return '<option value="'+l.id+'" '+(m.level_id===l.id?'selected':'')+'>'+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+'</option>';}).join('');
+    b.innerHTML=roster.map(function(m){ var lo='<option value="">-</option>'+levels.map(function(l){return '<option value="'+l.id+'" '+(m.level_id===l.id?'selected':'')+'>'+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+'</option>';}).join('');
       return '<tr><td><span class="font-medium">'+escHtml(m.person_name)+'</span>'+(m.is_head?' <span class="pill pill-active">'+(curLang()==='am'?'ሃላፊ':'Head')+'</span>':'')+'</td>'+
         '<td><select class="input-field" style="padding:5px 8px" data-setlevel="'+m.id+'" '+(levels.length?'':'disabled')+'>'+lo+'</select></td>'+
         '<td><input class="input-field" style="padding:5px 8px;max-width:130px" value="'+escHtml(m.title||'')+'" data-settitle="'+m.id+'" /></td>'+
@@ -430,7 +431,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
     try{
       var r=await gs.api(url); var list=r.data||[];
       var sel=v('ax_person');
-      sel.innerHTML='<option value="">'+(curLang()==='am'?'— ምረጥ':'— Select')+'</option>'+list.map(function(p){
+      sel.innerHTML='<option value="">'+(curLang()==='am'?'ምረጥ':'Select')+'</option>'+list.map(function(p){
         var tag=p.type==='teacher'?(curLang()==='am'?' · መምህር':' · teacher'):(p.type==='student'?(curLang()==='am'?' · ተማሪ':' · student'):'');
         return '<option value="'+p.id+'">'+escHtml(p.first_name+' '+p.last_name)+(p.phone?(' · '+escHtml(p.phone)):'')+tag+'</option>';
       }).join('');
@@ -459,7 +460,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
   v('addExistingForm').addEventListener('submit', async function(e){ e.preventDefault(); if(!current)return;
     var pid=v('ax_person').value; if(!pid){gs.toast(curLang()==='am'?'ሰው ይምረጡ':'Pick a person','error');return;}
     var body={action:'add_existing',department_id:current.id,person_id:parseInt(pid,10),level_id:v('ax_level').value?parseInt(v('ax_level').value,10):null,title:v('ax_title').value.trim()};
-    try{ await gs.api('/api/staff/roster.php',{method:'POST',body:JSON.stringify(body)}); v('ax_search').value='';v('ax_person').innerHTML='<option value="">—</option>';v('ax_level').value='';v('ax_title').value=''; await loadRoster(current.id); reloadDepts(current.id); gs.toast(curLang()==='am'?'ተጨመረ':'Added','success'); }catch(err){gs.toast(err.message,'error');}
+    try{ await gs.api('/api/staff/roster.php',{method:'POST',body:JSON.stringify(body)}); v('ax_search').value='';v('ax_person').innerHTML='<option value="">-</option>';v('ax_level').value='';v('ax_title').value=''; await loadRoster(current.id); reloadDepts(current.id); gs.toast(curLang()==='am'?'ተጨመረ':'Added','success'); }catch(err){gs.toast(err.message,'error');}
   });
 
   v('createNewForm').addEventListener('submit', async function(e){ e.preventDefault(); if(!current)return;
@@ -473,7 +474,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
       v('cn_first').value='';v('cn_last').value='';v('cn_email').value='';v('cn_phone').value='';v('cn_password').value='';v('cn_level').value='';
       if(r.generated_password){
         var cb=v('credBox'); cb.classList.remove('hidden');
-        cb.textContent=(curLang()==='am'?'ተፈጠረ። የይለፍ ቃል፡ ':'Created. Password: ')+r.generated_password+(curLang()==='am'?' — አሁን ያጋሩት (እንደገና አይታይም)።':' — share it now (it will not be shown again).');
+        cb.textContent=(curLang()==='am'?'ተፈጠረ። የይለፍ ቃል፡ ':'Created. Password: ')+r.generated_password+(curLang()==='am'?'  አሁን ያጋሩት (እንደገና አይታይም)።':'  Share it now (it will not be shown again).');
       } else { gs.toast(curLang()==='am'?'ተፈጠረ':'Created','success'); }
       await loadRoster(current.id); reloadDepts(current.id);
     }catch(err){gs.toast(err.message,'error');}
@@ -587,7 +588,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
         '<input class="input-field rff-phen" placeholder="'+(curLang()==='am'?'ማሳያ (እንግሊዝኛ)':'Placeholder (EN)')+'" />'+
         '<input class="input-field rff-pham ethiopic" placeholder="'+(curLang()==='am'?'ማሳያ (አማርኛ)':'Placeholder (AM)')+'" />'+
       '</div>'+
-      '<div class="rff-optswrap hidden"><label class="lbl" data-en="Options: one per line as value|English|Amharic" data-am="አማራጮች፦ በእያንዳንዱ መስመር value|English|Amharic">Options — one per line: value|English|Amharic</label>'+
+      '<div class="rff-optswrap hidden"><label class="lbl" data-en="Options: one per line as value|English|Amharic" data-am="አማራጮች፦ በእያንዳንዱ መስመር value|English|Amharic">Options, one per line: value|English|Amharic</label>'+
         '<textarea class="input-field rff-opts" rows="3" placeholder="male|Male|ወንድ"></textarea></div>'+
       '<button type="submit" class="btn-primary rff-submit" data-en="Add field" data-am="ጥያቄ ጨምር">Add field</button>'+
     '</form>';
@@ -611,8 +612,8 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
       '<th data-en="Name" data-am="ስም">Name</th><th data-en="Phone" data-am="ስልክ">Phone</th><th data-en="Date" data-am="ቀን">Date</th><th data-en="Status" data-am="ሁኔታ">Status</th><th></th></tr></thead><tbody>';
     var body = rows.length ? rows.map(function(s){
       var opts=['new','seen','contacted'].map(function(k){ return '<option value="'+k+'" '+(s.status===k?'selected':'')+'>'+(curLang()==='am'?REG_SUBST[k][1]:REG_SUBST[k][0])+'</option>'; }).join('');
-      var det=s.items.map(function(i){ return '<div class="py-1"><span class="text-[11px] uppercase tracking-widestest text-outline '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(curLang()==='am'?(i.label_am||i.label_en):i.label_en)+'</span><div class="text-sm">'+escHtml(i.value||'—')+'</div></div>'; }).join('');
-      return '<tr class="cursor-pointer" data-regsubrow="'+s.id+'"><td class="font-medium">'+escHtml(s.applicant_name||'—')+'</td><td class="text-ink-soft">'+escHtml(s.applicant_phone||'—')+'</td>'+
+      var det=s.items.map(function(i){ return '<div class="py-1"><span class="text-[11px] uppercase tracking-widestest text-outline '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(curLang()==='am'?(i.label_am||i.label_en):i.label_en)+'</span><div class="text-sm">'+escHtml(i.value||'-')+'</div></div>'; }).join('');
+      return '<tr class="cursor-pointer" data-regsubrow="'+s.id+'"><td class="font-medium">'+escHtml(s.applicant_name||'-')+'</td><td class="text-ink-soft">'+escHtml(s.applicant_phone||'-')+'</td>'+
         '<td class="text-ink-soft text-sm">'+escHtml(s.created_at||'')+'</td>'+
         '<td><select class="input-field" style="padding:5px 8px" data-regsubstatus="'+s.id+'" data-regform="'+fid+'">'+opts+'</select></td>'+
         '<td class="text-right"><button class="btn-icon danger" data-regsubdel="'+s.id+'" data-regform="'+fid+'" title="Archive"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg></button></td></tr>'+

@@ -1,10 +1,10 @@
 <?php
-// api/teacher/grades/finalize.php — teacher self-service gradebook lock (Phase 2.2).
+// api/teacher/grades/finalize.php: teacher self-service gradebook lock (Phase 2.2).
 //   POST { class_id, subject_id, term_id, action: 'finalize' | 'reopen' }
 // A gradebook is one (class, subject, term). Finalizing inserts a grade_finalizations
 // row (presence = locked); reopening deletes it. The teacher must be assigned to the
 // class+subject. A closed term is a hard lock: it cannot be finalized/reopened here
-// (admin owns the term lock) — reopening a gradebook in a closed term is refused.
+// (admin owns the term lock), reopening a gradebook in a closed term is refused.
 use App\Utils\Response;
 
 require_once __DIR__ . '/../_guard.php';

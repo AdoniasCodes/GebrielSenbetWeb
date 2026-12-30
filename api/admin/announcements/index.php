@@ -4,6 +4,7 @@
 // POST  body: { title, message, target_type, target_payload?, is_public? }
 //   target_type: role | department | class | user  (the readable contract, see notifications_lib.php)
 //   target_payload: { role?: 'student|teacher|parent|staff|admin', department_id?, class_id?, user_id? }
+// PUT   body: { id, title, message, title_am?, message_am?, is_public?, is_pinned?, expires_at? }   (who it was sent to cannot change)
 // DELETE body: { id }
 
 use App\Database;
@@ -11,6 +12,7 @@ use App\Utils\Response;
 
 require_once __DIR__ . '/../_guard.php';
 require_once __DIR__ . '/../../notifications_lib.php';
+require_once __DIR__ . '/../../person_accounts_lib.php'; // valid_date()
 require_csrf_for_write();
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -25,7 +27,7 @@ if ($method === 'GET') {
     // read_count comes from notification_reads (the Phase 2.1 source of truth).
     // This used to return the legacy notifications.read_by JSON array, which no
     // caller consumed and which migration 028 drops.
-    $sql = "SELECT n.id, n.title, n.title_am, n.message, n.message_am, n.target_type, n.target_payload, n.is_public, n.is_pinned,
+    $sql = "SELECT n.id, n.title, n.title_am, n.message, n.message_am, n.target_type, n.target_payload, n.is_public, n.is_pinned, n.expires_at,
                    n.is_archived, n.created_at, n.updated_at,
                    u.email AS sender_email, r.name AS sender_role,
                    (SELECT COUNT(*) FROM notification_reads nr WHERE nr.notification_id = n.id) AS read_count
@@ -43,7 +45,7 @@ if ($method === 'GET') {
     Response::json(['data' => $rows]);
 }
 
-if ($method === 'POST') {
+if ($method === 'POST' || $method === 'PUT') {
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $title   = trim($input['title'] ?? '');
     $message = trim($input['message'] ?? '');
@@ -57,6 +59,20 @@ if ($method === 'POST') {
         ? (string)$input['message_am'] : null;
 
     if ($title === '' || $message === '') Response::error('title and message are required', 422);
+    $expires = trim((string)($input['expires_at'] ?? '')) ?: null; // last day it shows
+    if ($expires !== null && !valid_date($expires)) Response::error('expires_at must be a real date', 422);
+
+    if ($method === 'PUT') {
+        $id = (int)($input['id'] ?? 0);
+        $ex = $pdo->prepare('SELECT 1 FROM notifications WHERE id=? AND is_archived=0');
+        $ex->execute([$id]);
+        if (!$ex->fetch()) Response::error('Announcement not found', 404);
+        $pdo->prepare('UPDATE notifications SET title=?, message=?, title_am=?, message_am=?, is_public=?, is_pinned=?, expires_at=? WHERE id=?')
+            ->execute([$title, $message, $titleAm, $messageAm, $isPublic, $isPinned, $expires, $id]);
+        \App\Audit::log('announcement.update', 'notification', $id);
+        Response::json(['ok' => true, 'id' => $id]);
+    }
+
     if ($payload !== null && !is_array($payload)) Response::error('target_payload must be an object', 422);
 
     $userId = (int)($_SESSION['user_id'] ?? 0);
@@ -82,8 +98,8 @@ if ($method === 'POST') {
     // notify() owns the base insert and its shape validation. The bilingual
     // half and the pin flag are a straight follow-up update on the row it just
     // created, so notify() keeps its single-choke-point role.
-    $pdo->prepare('UPDATE notifications SET title_am=?, message_am=?, is_pinned=? WHERE id=?')
-        ->execute([$titleAm, $messageAm, $isPinned, $newId]);
+    $pdo->prepare('UPDATE notifications SET title_am=?, message_am=?, is_pinned=?, expires_at=? WHERE id=?')
+        ->execute([$titleAm, $messageAm, $isPinned, $expires, $newId]);
 
     \App\Audit::log('announcement.send', 'notification', $newId, ['target_type' => $tgt, 'is_public' => $isPublic, 'is_pinned' => $isPinned]);
     Response::json(['ok' => true, 'id' => $newId]);

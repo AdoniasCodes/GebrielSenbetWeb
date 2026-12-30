@@ -1,5 +1,5 @@
 <?php
-// api/teacher/departments.php — the teacher's department memberships, each with
+// api/teacher/departments.php: the teacher's department memberships, each with
 // the department's student roster and the teacher's classes inside it.
 //   GET -> { data: [ { id, slug, name, name_am, is_head, roster:[...], classes:[...] } ] }
 use App\Utils\Response;

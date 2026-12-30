@@ -84,11 +84,14 @@ if ($method === 'PUT') {
         $fields[] = 'department_id = ?'; $params[] = $deptId;
     }
     if (!$fields) { Response::error('No changes provided', 422); }
+    $ex = $pdo->prepare('SELECT 1 FROM classes WHERE id = ? AND is_archived = 0');
+    $ex->execute([$id]);
+    if (!$ex->fetch()) { Response::error('Class not found', 404); }
     $params[] = $id;
     try {
         $stmt = $pdo->prepare('UPDATE classes SET ' . implode(', ', $fields) . ' WHERE id = ?');
         $stmt->execute($params);
-        if ($stmt->rowCount() === 0) { Response::error('Class not found or no change', 404); }
+    \App\Audit::log('class.update', 'class', $id);
         Response::json(['message' => 'Class updated']);
     } catch (\PDOException $e) {
         if ((int)$e->getCode() === 23000) { Response::error('Class name/year conflict', 409); }
@@ -103,6 +106,7 @@ if ($method === 'DELETE') {
     $stmt = $pdo->prepare('UPDATE classes SET is_archived = 1, archived_at = NOW() WHERE id = ? AND is_archived = 0');
     $stmt->execute([$id]);
     if ($stmt->rowCount() === 0) { Response::error('Class not found or already archived', 404); }
+    \App\Audit::log('class.archive', 'class', $id);
     Response::json(['message' => 'Class archived']);
 }
 

@@ -1,5 +1,5 @@
 <?php
-// api/student/resources.php — read-only resources for the logged-in student's grade(s).
+// api/student/resources.php: read-only resources for the logged-in student's grade(s).
 use App\Database;
 use App\Utils\Response;
 

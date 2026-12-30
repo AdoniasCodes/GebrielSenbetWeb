@@ -1,5 +1,5 @@
 <?php
-// api/posts/index.php — public read-only blog feed (no auth required)
+// api/posts/index.php: public read-only blog feed (no auth required)
 
 use App\Database;
 use App\Utils\Response;
@@ -14,18 +14,12 @@ $db = new Database($config['db']);
 $pdo = $db->pdo();
 
 $sql = "SELECT p.id, p.title, p.content, p.created_at,
-               u.email AS author_email
+               COALESCE(NULLIF(TRIM(CONCAT_WS(' ', pe.first_name, pe.last_name)), ''), 'Staff') AS author
         FROM blog_posts p
-        LEFT JOIN users u ON u.id=p.author_user_id
+        LEFT JOIN people pe ON pe.user_id=p.author_user_id
         WHERE p.is_archived=0
         ORDER BY p.created_at DESC
         LIMIT $limit";
 $rows = $pdo->query($sql)->fetchAll();
-
-// Strip author email — for privacy, only show first letter
-foreach ($rows as &$r) {
-    $r['author'] = $r['author_email'] ? strtok($r['author_email'], '@') : 'Staff';
-    unset($r['author_email']);
-}
 
 Response::json(['data' => $rows]);

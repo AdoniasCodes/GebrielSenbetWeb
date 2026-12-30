@@ -1,5 +1,5 @@
 <?php
-// api/parent/grades/index.php — grades for the parent's children, optionally scoped by student_id or term_id.
+// api/parent/grades/index.php: grades for the parent's children, optionally scoped by student_id or term_id.
 use App\Database;
 use App\Utils\Response;
 

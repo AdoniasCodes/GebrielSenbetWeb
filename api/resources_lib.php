@@ -1,5 +1,5 @@
 <?php
-// api/resources_lib.php — shared list / upload / link / archive for the `resources`
+// api/resources_lib.php: shared list / upload / link / archive for the `resources`
 // table, reused by admin, staff (department scope) and teacher (grade scope) endpoints.
 // SECURITY CONTRACT: the CALLER must compute and pass the exact scope ids the current
 // user is allowed to touch. These helpers never widen scope on their own.

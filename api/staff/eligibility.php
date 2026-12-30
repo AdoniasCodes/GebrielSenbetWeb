@@ -1,5 +1,5 @@
 <?php
-// api/staff/eligibility.php — serving eligibility, scoped to a department the user heads.
+// api/staff/eligibility.php: serving eligibility, scoped to a department the user heads.
 // GET ?department_id=   → { threshold, department_id, members[] }
 
 use App\Utils\Response;

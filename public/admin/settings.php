@@ -10,7 +10,7 @@ $page_title_am = 'ቅንብር';
 $page_eyebrow    = 'Account';
 $page_eyebrow_am = 'መለያ';
 $active_nav = 'settings';
-$user_email = $_SESSION['user_email'] ?? '—';
+$user_email = $_SESSION['user_email'] ?? '-';
 require __DIR__ . '/_partials/page-shell.php';
 ?>
 
@@ -79,9 +79,32 @@ require __DIR__ . '/_partials/page-shell.php';
       </form>
     </div>
   </section>
+
+  <!-- Database update, run after each deploy -->
+  <section class="panel lg:col-span-2">
+    <header class="px-6 py-5 border-b border-outline-soft/40">
+      <h2 class="font-display text-lg text-ink" data-en="Update database" data-am="የመረጃ ቋት ያዘምኑ">Update database</h2>
+    </header>
+    <div class="p-6 space-y-4">
+      <p class="text-sm text-ink-soft" data-en="Press this once after every new version is installed. It is safe to press again." data-am="እያንዳንዱ አዲስ ስሪት ከተጫነ በኋላ ይህን አንድ ጊዜ ይጫኑ። እንደገና ቢጫኑትም ምንም ችግር የለውም።">Press this once after every new version is installed. It is safe to press again.</p>
+      <button id="migrateBtn" type="button" class="btn-primary" data-en="Update database" data-am="የመረጃ ቋት ያዘምኑ">Update database</button>
+    </div>
+  </section>
 </div>
 
 <script>
+  document.getElementById('migrateBtn').addEventListener('click', async function () {
+    this.disabled = true;
+    try {
+      var r = await gs.api('/api/admin/deploy/migrate.php', { method: 'POST' });
+      // A changed checksum only means an old file was reworded after it ran.
+      var bad = (r.failed || []).filter(function (f) { return f[1] !== 'checksum_mismatch_already_applied'; });
+      gs.alert(bad.length ? bad.map(function (f) { return f.join(': '); }).join('\n')
+        : (document.documentElement.lang === 'am' ? 'የመረጃ ቋቱ ዘምኗል' : 'The database is up to date') + ((r.applied || []).length ? ' (+' + r.applied.length + ')' : ''));
+    } catch (e) { gs.alert(e.message); }
+    this.disabled = false;
+  });
+
   // === Password change ===
   document.getElementById('pwForm').addEventListener('submit', async function (e) {
     e.preventDefault();

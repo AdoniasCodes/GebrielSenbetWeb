@@ -33,7 +33,7 @@ require __DIR__ . '/_partials/page-shell.php';
     <div><label class="lbl" data-en="Name (Amharic)" data-am="ስም (አማርኛ)">Name (Amharic)</label><input id="d_name_am" type="text" class="input-field ethiopic" /></div>
     <div>
       <label class="lbl" data-en="Parent department" data-am="ዋና ክፍል">Parent department</label>
-      <select id="d_parent" class="input-field"><option value="" data-en="— None (top level)" data-am="— የለም (ዋና)">— None (top level)</option></select>
+      <select id="d_parent" class="input-field"><option value="" data-en="None (top level)" data-am="የለም (ዋና)">None (top level)</option></select>
     </div>
     <div><label class="lbl" data-en="Sort order" data-am="ቅደም ተከተል">Sort order</label><input id="d_sort" type="number" class="input-field" value="0" /></div>
     <div class="md:col-span-2"><label class="lbl" data-en="Description" data-am="መግለጫ">Description</label><textarea id="d_desc" rows="2" class="input-field"></textarea></div>
@@ -67,7 +67,7 @@ require __DIR__ . '/_partials/page-shell.php';
       <!-- Header -->
       <div class="panel px-6 py-5 flex items-center justify-between gap-3">
         <div>
-          <h2 id="detName" class="font-display text-xl text-ink">—</h2>
+          <h2 id="detName" class="font-display text-xl text-ink">-</h2>
           <p id="detSub" class="text-sm text-ink-soft mt-1"></p>
         </div>
         <div class="flex items-center gap-1">
@@ -79,7 +79,7 @@ require __DIR__ . '/_partials/page-shell.php';
       <!-- Levels -->
       <div class="panel">
         <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between">
-          <h3 class="font-display text-base text-ink"><span data-en="Advancement levels" data-am="የእድገት ደረጃዎች">Advancement levels</span> · <span id="lvlCount" class="text-ink-soft text-sm">—</span></h3>
+          <h3 class="font-display text-base text-ink"><span data-en="Advancement levels" data-am="የእድገት ደረጃዎች">Advancement levels</span> · <span id="lvlCount" class="text-ink-soft text-sm">-</span></h3>
         </header>
         <div class="p-4">
           <p class="text-xs text-ink-soft mb-3" data-en="Levels are ordered by rank (1 = most senior). Used by departments like the choir." data-am="ደረጃዎች በደረጃ ቅደም ተከተል (1 = ከፍተኛ)። እንደ መዝሙር ክፍል ይጠቀማሉ።">Levels are ordered by rank (1 = most senior). Used by departments like the choir.</p>
@@ -96,12 +96,12 @@ require __DIR__ . '/_partials/page-shell.php';
       <!-- Roster -->
       <div class="panel">
         <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between">
-          <h3 class="font-display text-base text-ink"><span data-en="Members" data-am="አባላት">Members</span> · <span id="memCount" class="text-ink-soft text-sm">—</span></h3>
+          <h3 class="font-display text-base text-ink"><span data-en="Members" data-am="አባላት">Members</span> · <span id="memCount" class="text-ink-soft text-sm">-</span></h3>
         </header>
         <div class="p-4">
           <form id="addMemberForm" class="flex flex-wrap items-end gap-2 bg-surface-low rounded p-3 border border-outline-soft/30 mb-4">
-            <div class="flex-1 min-w-[180px]"><label class="lbl" data-en="Add person" data-am="ሰው ጨምር">Add person</label><select id="am_person" class="input-field"><option value="">—</option></select></div>
-            <div class="min-w-[140px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="am_level" class="input-field"><option value="">—</option></select></div>
+            <div class="flex-1 min-w-[180px]"><label class="lbl" data-en="Add person" data-am="ሰው ጨምር">Add person</label><select id="am_person" class="input-field"><option value="">-</option></select></div>
+            <div class="min-w-[140px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="am_level" class="input-field"><option value="">-</option></select></div>
             <div class="min-w-[120px]"><label class="lbl" data-en="Title" data-am="ሚና">Title</label><input id="am_title" class="input-field" placeholder="member" /></div>
             <button type="submit" class="btn-primary" data-en="Add" data-am="ጨምር">Add</button>
           </form>
@@ -153,7 +153,7 @@ require __DIR__ . '/_partials/page-shell.php';
   function fillParentSelect(excludeId) {
     var sel = v('d_parent');
     var tops = depts.filter(function(d){return !d.parent_id && d.id!==excludeId;});
-    sel.innerHTML = '<option value="">— None (top level)</option>' + tops.map(function(d){ return '<option value="'+d.id+'">'+escHtml(d.name_am||d.name)+'</option>'; }).join('');
+    sel.innerHTML = '<option value="">None (top level)</option>' + tops.map(function(d){ return '<option value="'+d.id+'">'+escHtml(d.name_am||d.name)+'</option>'; }).join('');
   }
 
   // ---- Detail ----
@@ -176,7 +176,7 @@ require __DIR__ . '/_partials/page-shell.php';
   function renderLevels() {
     v('lvlCount').textContent = levels.length;
     var wrap = v('levelList');
-    if (!levels.length) { wrap.innerHTML = '<p class="text-sm text-ink-soft" data-en="No levels — this department doesn\'t use an advancement ladder." data-am="ደረጃ የለም።">No levels — this department doesn\'t use an advancement ladder.</p>'; return; }
+    if (!levels.length) { wrap.innerHTML = '<p class="text-sm text-ink-soft" data-en="No levels: this department doesn\'t use an advancement ladder." data-am="ደረጃ የለም።">No levels: this department doesn\'t use an advancement ladder.</p>'; return; }
     wrap.innerHTML = levels.map(function(l){
       return '<div class="flex items-center justify-between gap-2 bg-surface-low rounded px-3 py-2 border border-outline-soft/30">' +
         '<div class="flex items-center gap-3"><span class="avatar-circle bg-primary/10 text-primary text-xs" style="width:26px;height:26px">'+l.rank+'</span>' +
@@ -187,7 +187,7 @@ require __DIR__ . '/_partials/page-shell.php';
     }).join('');
   }
   function fillLevelSelect() {
-    var none = curLang()==='am'?'— ደረጃ የለም':'— No level';
+    var none = curLang()==='am'?'ደረጃ የለም':'No level';
     var opts = '<option value="">'+none+'</option>' + levels.map(function(l){ return '<option value="'+l.id+'">'+escHtml((curLang()==='am'?(l.name_am||l.name):l.name))+'</option>'; }).join('');
     v('am_level').innerHTML = opts;
   }
@@ -201,12 +201,12 @@ require __DIR__ . '/_partials/page-shell.php';
     var tbody = v('memBody');
     if (!roster.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-ink-soft py-10" data-en="No members yet." data-am="እስካሁን አባል የለም።">No members yet.</td></tr>'; return; }
     tbody.innerHTML = roster.map(function(m){
-      var lvlOpts = '<option value="">—</option>' + levels.map(function(l){ return '<option value="'+l.id+'" '+(m.level_id===l.id?'selected':'')+'>'+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+'</option>'; }).join('');
+      var lvlOpts = '<option value="">-</option>' + levels.map(function(l){ return '<option value="'+l.id+'" '+(m.level_id===l.id?'selected':'')+'>'+escHtml(curLang()==='am'?(l.name_am||l.name):l.name)+'</option>'; }).join('');
       return '<tr>' +
         '<td><p class="font-medium">'+escHtml(m.person_name)+'</p>'+(m.phone?'<p class="text-xs text-ink-soft">'+escHtml(m.phone)+'</p>':'')+'</td>' +
         '<td><select class="input-field py-1.5 text-sm" data-setlevel="'+m.id+'" '+(levels.length?'':'disabled')+'>'+lvlOpts+'</select></td>' +
         '<td><input class="input-field py-1.5 text-sm" value="'+escHtml(m.title||'')+'" data-settitle="'+m.id+'" style="max-width:140px" /></td>' +
-        '<td><button class="pill '+(m.is_head?'pill-active':'pill-archived')+'" data-toghead="'+m.id+'" data-val="'+(m.is_head?1:0)+'">'+(m.is_head?(curLang()==='am'?'ሃላፊ':'Head'):'—')+'</button></td>' +
+        '<td><button class="pill '+(m.is_head?'pill-active':'pill-archived')+'" data-toghead="'+m.id+'" data-val="'+(m.is_head?1:0)+'">'+(m.is_head?(curLang()==='am'?'ሃላፊ':'Head'):'-')+'</button></td>' +
         '<td class="text-right"><button class="btn-icon danger" title="Remove" data-delmem="'+m.id+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg></button></td>' +
       '</tr>';
     }).join('');
@@ -214,7 +214,7 @@ require __DIR__ . '/_partials/page-shell.php';
   function fillPersonSelect() {
     var inRoster = roster.map(function(m){return m.person_id;});
     var avail = people.filter(function(p){ return inRoster.indexOf(p.id)<0; });
-    v('am_person').innerHTML = '<option value="">—</option>' + avail.map(function(p){
+    v('am_person').innerHTML = '<option value="">-</option>' + avail.map(function(p){
       return '<option value="'+p.id+'">'+escHtml(p.first_name+' '+p.last_name)+(p.phone?(' · '+escHtml(p.phone)):'')+'</option>';
     }).join('');
   }

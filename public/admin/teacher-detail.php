@@ -31,7 +31,7 @@ require __DIR__ . '/_partials/page-shell.php';
     <a href="/admin/assignments.php" class="text-xs font-semibold uppercase tracking-widestest text-gold hover:text-primary" data-en="Manage" data-am="ያስተዳድሩ">Manage</a>
   </header>
   <div id="assignmentsWrap" class="table-wrap">
-    <p class="px-6 py-12 text-center text-ink-soft text-sm">—</p>
+    <p class="px-6 py-12 text-center text-ink-soft text-sm">-</p>
   </div>
 </section>
 
@@ -40,7 +40,7 @@ require __DIR__ . '/_partials/page-shell.php';
     <h2 class="font-display text-lg text-ink" data-en="Recent Grade Entries" data-am="የቅርብ ጊዜ ውጤቶች">Recent Grade Entries</h2>
   </header>
   <div id="gradesWrap" class="table-wrap">
-    <p class="px-6 py-12 text-center text-ink-soft text-sm">—</p>
+    <p class="px-6 py-12 text-center text-ink-soft text-sm">-</p>
   </div>
 </section>
 
@@ -60,7 +60,7 @@ require __DIR__ . '/_partials/page-shell.php';
           '<p class="text-sm text-ink-soft mb-3">'+escHtml(t.email)+'</p>' +
           '<div class="flex flex-wrap gap-2 mb-4">'+statusPill+'</div>' +
           '<dl class="grid grid-cols-2 gap-4 text-sm mb-4">' +
-            '<div><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Phone</dt><dd>'+escHtml(t.phone||'—')+'</dd></div>' +
+            '<div><dt class="text-[10px] uppercase tracking-widestest text-ink-soft mb-1">Phone</dt><dd>'+escHtml(t.phone||'-')+'</dd></div>' +
           '</dl>' +
           (t.bio ? '<p class="text-ink-soft leading-relaxed">'+escHtml(t.bio)+'</p>' : '') +
         '</div>' +

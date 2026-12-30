@@ -42,11 +42,11 @@ require __DIR__ . '/_partials/page-shell.php';
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
   <div class="stat-card border-t-olive">
     <p class="text-[10px] font-semibold uppercase tracking-widestest text-ink-soft mb-3">Rows</p>
-    <p class="font-display text-3xl text-ink leading-none"><span id="totCount">—</span></p>
+    <p class="font-display text-3xl text-ink leading-none"><span id="totCount">-</span></p>
   </div>
   <div class="stat-card border-t-gold-soft">
     <p class="text-[10px] font-semibold uppercase tracking-widestest text-ink-soft mb-3">Average score</p>
-    <p class="font-display text-3xl text-ink leading-none"><span id="totAvg">—</span></p>
+    <p class="font-display text-3xl text-ink leading-none"><span id="totAvg">-</span></p>
   </div>
 </div>
 
@@ -91,7 +91,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">Grades · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">Grades · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -169,8 +169,8 @@ require __DIR__ . '/_partials/page-shell.php';
   }
 
   function renderTotals(t) {
-    document.getElementById('totCount').textContent = (t.count != null) ? t.count : '—';
-    document.getElementById('totAvg').textContent   = (t.avg   != null) ? t.avg   : '—';
+    document.getElementById('totCount').textContent = (t.count != null) ? t.count : '-';
+    document.getElementById('totAvg').textContent   = (t.avg   != null) ? t.avg   : '-';
   }
 
   async function load() {

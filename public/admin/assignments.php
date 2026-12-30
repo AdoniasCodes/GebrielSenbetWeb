@@ -65,7 +65,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">All assignments · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">All assignments · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -111,9 +111,9 @@ require __DIR__ . '/_partials/page-shell.php';
       var statusPill = a.is_archived == 1 ? '<span class="pill pill-archived">Archived</span>' : '<span class="pill pill-active">Active</span>';
       var teacher = (a.teacher_first || '') + ' ' + (a.teacher_last || '');
       return '<tr>' +
-        '<td>'+escHtml(teacher.trim() || '—')+'</td>' +
-        '<td>'+escHtml(a.class_name || '—')+' <span class="text-xs text-outline">('+escHtml(a.level_name || '')+')</span></td>' +
-        '<td>'+escHtml(a.subject_name || '—')+'</td>' +
+        '<td>'+escHtml(teacher.trim() || '-')+'</td>' +
+        '<td>'+escHtml(a.class_name || '-')+' <span class="text-xs text-outline">('+escHtml(a.level_name || '')+')</span></td>' +
+        '<td>'+escHtml(a.subject_name || '-')+'</td>' +
         '<td>'+rolePill+'</td>' +
         '<td class="text-xs text-outline">'+escHtml(a.start_date)+(a.end_date?' → '+escHtml(a.end_date):'')+'</td>' +
         '<td>'+statusPill+'</td>' +

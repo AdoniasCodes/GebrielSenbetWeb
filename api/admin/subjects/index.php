@@ -49,11 +49,14 @@ if ($method === 'PUT') {
     if (array_key_exists('name_am', $input)) { $fields[] = 'name_am = ?'; $params[] = $input['name_am'] !== '' ? trim((string)$input['name_am']) : null; }
     if (array_key_exists('description', $input)) { $fields[] = 'description = ?'; $params[] = $desc; }
     if (!$fields) { Response::error('No changes provided', 422); }
+    $ex = $pdo->prepare('SELECT 1 FROM subjects WHERE id = ? AND is_archived = 0');
+    $ex->execute([$id]);
+    if (!$ex->fetch()) { Response::error('Subject not found', 404); }
     $params[] = $id;
     try {
         $stmt = $pdo->prepare('UPDATE subjects SET ' . implode(', ', $fields) . ' WHERE id = ?');
         $stmt->execute($params);
-        if ($stmt->rowCount() === 0) { Response::error('Subject not found or no change', 404); }
+    \App\Audit::log('subject.update', 'subject', $id);
         Response::json(['message' => 'Subject updated']);
     } catch (\PDOException $e) {
         if ((int)$e->getCode() === 23000) { Response::error('Subject name already exists', 409); }
@@ -68,6 +71,7 @@ if ($method === 'DELETE') {
     $stmt = $pdo->prepare('UPDATE subjects SET is_archived = 1, archived_at = NOW() WHERE id = ? AND is_archived = 0');
     $stmt->execute([$id]);
     if ($stmt->rowCount() === 0) { Response::error('Subject not found or already archived', 404); }
+    \App\Audit::log('subject.archive', 'subject', $id);
     Response::json(['message' => 'Subject archived']);
 }
 

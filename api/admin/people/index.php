@@ -1,5 +1,5 @@
 <?php
-// api/admin/people/index.php — admin CRUD for canonical person records.
+// api/admin/people/index.php: admin CRUD for canonical person records.
 // A person is the unified human; department membership is managed separately
 // (see api/admin/departments/members.php). Login linkage (user_id) is optional.
 // GET    /api/admin/people?q=&church_id=&status=&department_id=&include_archived=
@@ -11,6 +11,7 @@ use App\Database;
 use App\Utils\Response;
 
 require_once __DIR__ . '/../_guard.php';
+require_once __DIR__ . '/../../person_accounts_lib.php';
 require_csrf_for_write();
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -22,6 +23,9 @@ const PERSON_GENDERS  = ['male','female'];
 
 // Whitelisted writable columns and how to sanitize each value.
 function _person_fields(array $in, bool $isCreate): array {
+    foreach (['date_of_birth', 'joined_at', 'last_communion_date'] as $f) {
+        if (!empty($in[$f]) && !valid_date((string)$in[$f])) Response::error("$f must be a real date (YYYY-MM-DD)", 422);
+    }
     $out = [];
     $str = fn($v) => ($v === '' || $v === null) ? null : trim((string)$v);
     if (array_key_exists('first_name', $in))         $out['first_name'] = $str($in['first_name']);
@@ -57,10 +61,11 @@ if ($method === 'GET') {
 
     $sql = "SELECT p.id, p.first_name, p.last_name, p.baptismal_name, p.date_of_birth, p.gender,
                    p.phone, p.address, p.primary_church_id, ch.short_name AS church_name,
-                   p.member_status, p.joined_at, p.last_communion_date, p.user_id, p.is_archived, p.created_at,
+                   p.member_status, p.joined_at, p.last_communion_date, u.id AS user_id, p.is_archived, p.created_at,
                    GROUP_CONCAT(DISTINCT COALESCE(d.name_am, d.name) ORDER BY d.sort_order SEPARATOR ', ') AS departments
             FROM people p
             LEFT JOIN churches ch ON ch.id = p.primary_church_id
+            LEFT JOIN users u ON u.id = p.user_id AND u.is_archived = 0
             LEFT JOIN department_memberships dm ON dm.person_id = p.id AND dm.is_archived = 0
             LEFT JOIN departments d ON d.id = dm.department_id";
     $where = [];
@@ -78,7 +83,7 @@ if ($method === 'GET') {
         $params[] = $deptId;
     }
     if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
-    $sql .= ' GROUP BY p.id ORDER BY p.first_name, p.last_name LIMIT 1000';
+    $sql .= ' GROUP BY p.id, u.id ORDER BY p.first_name, p.last_name LIMIT 1000';
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     Response::json(['data' => $stmt->fetchAll()]);
@@ -116,6 +121,7 @@ if ($method === 'PUT') {
     $params = array_values($fields);
     $params[] = $id;
     $pdo->prepare("UPDATE people SET $set WHERE id=?")->execute($params);
+    sync_person_profiles($pdo, $id);
     \App\Audit::log('person.update', 'person', $id);
     Response::json(['ok' => true]);
 }
@@ -124,8 +130,20 @@ if ($method === 'DELETE') {
     $in = json_decode(file_get_contents('php://input'), true) ?: [];
     $id = (int)($in['id'] ?? 0);
     if ($id <= 0) Response::error('id is required', 422);
-    $pdo->prepare('UPDATE people SET is_archived=1, archived_at=NOW() WHERE id=? AND is_archived=0')->execute([$id]);
-    $pdo->prepare('UPDATE department_memberships SET is_archived=1, archived_at=NOW() WHERE person_id=? AND is_archived=0')->execute([$id]);
+    $st = $pdo->prepare('SELECT user_id FROM people WHERE id=?');
+    $st->execute([$id]);
+    $uid = (int)$st->fetchColumn();
+    try {
+        if ($uid) assert_login_removable($pdo, $uid);
+        $pdo->beginTransaction();
+        archive_person_account($pdo, $uid, $id);
+        $pdo->commit();
+    } catch (PersonAccountError $e) {
+        Response::error($e->getMessage(), $e->status);
+    } catch (\Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        Response::error('Failed to archive person', 500);
+    }
     \App\Audit::log('person.archive', 'person', $id);
     Response::json(['ok' => true]);
 }

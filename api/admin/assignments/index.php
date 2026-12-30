@@ -4,6 +4,7 @@ use App\Database;
 use App\Utils\Response;
 
 require_once __DIR__ . '/../_guard.php';
+require_once __DIR__ . '/../../person_accounts_lib.php'; // valid_date()
 require_csrf_for_write();
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -48,6 +49,10 @@ if ($method === 'POST') {
     if ($teacherId <= 0 || $classId <= 0 || $subjectId <= 0 || $start === '') {
         Response::error('teacher_id, class_id, subject_id, and start_date are required', 422);
     }
+    if (!valid_date($start) || ($end !== null && (!valid_date($end) || $end < $start))) Response::error('Check the start and end dates', 422);
+    $act = $pdo->prepare('SELECT (SELECT COUNT(*) FROM teachers WHERE id=? AND is_archived=0) + (SELECT COUNT(*) FROM classes WHERE id=? AND is_archived=0) + (SELECT COUNT(*) FROM subjects WHERE id=? AND is_archived=0)');
+    $act->execute([$teacherId, $classId, $subjectId]);
+    if ((int)$act->fetchColumn() !== 3) Response::error('Teacher, class or subject not found', 404);
     try {
         $pdo->beginTransaction();
         if ($role === 'primary') {
@@ -65,6 +70,7 @@ if ($method === 'POST') {
         $ins->execute([$teacherId, $classId, $subjectId, $role, $start, $end]);
         $id = (int)$pdo->lastInsertId();
         $pdo->commit();
+        \App\Audit::log('assignment.create', 'teacher_assignment', $id, ['teacher_id' => $teacherId, 'class_id' => $classId, 'subject_id' => $subjectId]);
         Response::json(['message' => 'Assignment created', 'id' => $id], 201);
     } catch (\Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -119,6 +125,7 @@ if ($method === 'DELETE') {
     $stmt = $pdo->prepare('UPDATE teacher_subject_assignments SET is_archived = 1, archived_at = NOW() WHERE id = ? AND is_archived = 0');
     $stmt->execute([$id]);
     if ($stmt->rowCount() === 0) { Response::error('Assignment not found or already archived', 404); }
+    \App\Audit::log('assignment.archive', 'teacher_assignment', $id);
     Response::json(['message' => 'Assignment archived']);
 }
 

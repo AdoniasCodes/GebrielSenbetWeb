@@ -47,7 +47,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">Parents · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">Parents · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -80,9 +80,9 @@ require __DIR__ . '/_partials/page-shell.php';
     tbody.innerHTML = all.map(function(p){
       var fullName = ((p.first_name || '') + ' ' + (p.last_name || '')).trim();
       return '<tr>' +
-        '<td><p class="font-medium">'+escHtml(fullName || '—')+'</p>'+(p.phone?'<p class="text-xs text-ink-soft">'+escHtml(p.phone)+'</p>':'')+'</td>' +
+        '<td><p class="font-medium">'+escHtml(fullName || '-')+'</p>'+(p.phone?'<p class="text-xs text-ink-soft">'+escHtml(p.phone)+'</p>':'')+'</td>' +
         '<td><p class="text-sm">'+escHtml(p.email)+'</p></td>' +
-        '<td class="text-ink-soft text-sm">'+escHtml(p.children_names || '—')+'</td>' +
+        '<td class="text-ink-soft text-sm">'+escHtml(p.children_names || '-')+'</td>' +
         '<td>'+escHtml(p.linked_students)+'</td>' +
         '<td class="text-ink-soft text-sm" data-iso="'+escHtml(p.created_at)+'" data-fmt-style="long">'+escHtml(p.created_at)+'</td>' +
         '<td class="text-right"><div class="inline-flex items-center gap-1">' +
@@ -151,7 +151,7 @@ require __DIR__ . '/_partials/page-shell.php';
         if (res.generated_password) {
           msg.className = 'text-sm';
           msg.style.color = '#384700';
-          msg.textContent = 'Generated password: ' + res.generated_password + ' — share now (it will not be shown again).';
+          msg.textContent = 'Generated password: ' + res.generated_password + '  Share now (it will not be shown again).';
         }
       }
       load();

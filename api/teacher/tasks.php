@@ -1,5 +1,5 @@
 <?php
-// api/teacher/tasks.php — homework/assignment tasks scoped to a department
+// api/teacher/tasks.php: homework/assignment tasks scoped to a department
 // (department-wide) or to one of the teacher's classes inside that department.
 //   GET    ?department_id=                                    -> visible tasks
 //   POST   {scope_type,scope_id,title,description?,due_date?} -> create

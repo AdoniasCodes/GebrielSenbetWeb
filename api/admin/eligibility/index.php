@@ -1,5 +1,5 @@
 <?php
-// api/admin/eligibility/index.php — serving eligibility for a department's members.
+// api/admin/eligibility/index.php: serving eligibility for a department's members.
 // GET ?department_id=   (defaults to the choir / mezmur)  → { threshold, department_id, members[] }
 
 use App\Database;

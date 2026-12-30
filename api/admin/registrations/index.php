@@ -1,5 +1,5 @@
 <?php
-// api/admin/registrations/index.php — admin CRUD for registration forms, fields
+// api/admin/registrations/index.php: admin CRUD for registration forms, fields
 // and submissions (full scope). Delegates the real work to registrations_lib.php.
 //
 // GET  ?resource=forms[&include_archived=1]                      -> forms + fields + counts

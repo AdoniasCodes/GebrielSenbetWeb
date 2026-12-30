@@ -127,13 +127,13 @@
           <form id="loginForm" class="space-y-5" novalidate>
             <div>
               <label for="email" class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Email address" data-am="ኢሜይል አድራሻ">Email address</label>
-              <input id="email" name="email" type="email" autocomplete="email" required class="input-field" placeholder="scholar@senbet.edu" />
+              <input id="email" name="email" type="email" autocomplete="email" required class="input-field" placeholder="name@example.com" />
             </div>
 
             <div>
               <div class="flex items-center justify-between mb-2">
                 <label for="password" class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft" data-en="Password" data-am="የይለፍ ቃል">Password</label>
-                <a href="#" class="text-xs text-gold hover:text-primary transition-colors" data-en="Forgot password?" data-am="የይለፍ ቃል ረስተዋል?">Forgot password?</a>
+                <a href="#" id="forgot" class="text-xs text-gold hover:text-primary transition-colors" data-en="Forgot password?" data-am="የይለፍ ቃል ረስተዋል?">Forgot password?</a>
               </div>
               <input id="password" name="password" type="password" autocomplete="current-password" required class="input-field" placeholder="••••••••" />
             </div>
@@ -184,6 +184,12 @@
       try { saved = localStorage.getItem('gs_lang') || 'am'; } catch (e) {}
       applyLang(saved);
     })();
+
+    document.getElementById('forgot').addEventListener('click', function (e) {
+      e.preventDefault();
+      msg.textContent = document.documentElement.lang === 'am' ? 'የይለፍ ቃልዎን ረስተዋል? ዳግም እንዲዘጋጅልዎ የትምህርት ቤቱን ጽሕፈት ቤት ይጠይቁ።' : 'Forgot your password? Ask the school office to reset it.';
+      msg.classList.remove('hidden');
+    });
 
     // Login submission
     var msg = document.getElementById('loginMsg');

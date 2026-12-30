@@ -1,5 +1,5 @@
 <?php
-// api/admin/teachers/detail.php — return one teacher with profile + assignments + recent grade entries
+// api/admin/teachers/detail.php: return one teacher with profile + assignments + recent grade entries
 
 use App\Database;
 use App\Utils\Response;

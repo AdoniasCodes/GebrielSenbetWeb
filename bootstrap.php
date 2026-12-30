@@ -1,6 +1,9 @@
 <?php
 // bootstrap.php - central bootstrap for autoloading and config
 
+// School time. PHP and MySQL must agree on what "today" is.
+date_default_timezone_set('Africa/Addis_Ababa');
+
 // Load config
 $APP_CONFIG = require __DIR__ . '/config/config.php';
 $GLOBALS['APP_CONFIG'] = $APP_CONFIG;
@@ -38,3 +41,4 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
         'cookie_secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
     ]);
 }
+App\Session::refresh($APP_CONFIG['db']);

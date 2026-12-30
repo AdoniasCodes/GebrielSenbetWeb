@@ -1,5 +1,5 @@
 <?php
-// api/student/_guard.php — gate student-portal endpoints + resolve the
+// api/student/_guard.php: gate student-portal endpoints + resolve the
 // student record for the logged-in user.
 use App\Database;
 use App\Utils\Response;

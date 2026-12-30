@@ -14,7 +14,7 @@ require __DIR__ . '/_partials/page-shell.php';
 ?>
 
 <div class="flex items-center justify-between flex-wrap gap-3">
-  <p class="text-sm text-ink-soft max-w-xl" data-en="Every member of the school — students, servants, volunteers, staff. One person can belong to many departments. Department membership is managed on the Departments page." data-am="የትምህርት ቤቱ እያንዳንዱ አባል — ተማሪዎች፣ አገልጋዮች፣ በጎ ፈቃደኞች፣ ሰራተኞች። አንድ ሰው በብዙ ክፍሎች ሊያገለግል ይችላል። የክፍል አባልነት በክፍሎች ገጽ ይተዳደራል።">Every member of the school — students, servants, volunteers, staff. One person can belong to many departments. Department membership is managed on the Departments page.</p>
+  <p class="text-sm text-ink-soft max-w-xl" data-en="Every member of the school: students, servants, volunteers, staff. One person can belong to many departments. Department membership is managed on the Departments page." data-am="የትምህርት ቤቱ እያንዳንዱ አባል፦ ተማሪዎች፣ አገልጋዮች፣ በጎ ፈቃደኞች፣ ሰራተኞች። አንድ ሰው በብዙ ክፍሎች ሊያገለግል ይችላል። የክፍል አባልነት በክፍሎች ገጽ ይተዳደራል።">Every member of the school: students, servants, volunteers, staff. One person can belong to many departments. Department membership is managed on the Departments page.</p>
   <button id="newBtn" class="btn-primary">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     <span data-en="New person" data-am="አዲስ ሰው">New person</span>
@@ -62,11 +62,11 @@ require __DIR__ . '/_partials/page-shell.php';
     <div><label class="lbl" data-en="Date of birth" data-am="የልደት ቀን">Date of birth</label><input id="f_dob" type="date" class="input-field" /></div>
     <div>
       <label class="lbl" data-en="Gender" data-am="ጾታ">Gender</label>
-      <select id="f_gender" class="input-field"><option value="">—</option><option value="male" data-en="Male" data-am="ወንድ">Male</option><option value="female" data-en="Female" data-am="ሴት">Female</option></select>
+      <select id="f_gender" class="input-field"><option value="">-</option><option value="male" data-en="Male" data-am="ወንድ">Male</option><option value="female" data-en="Female" data-am="ሴት">Female</option></select>
     </div>
     <div>
       <label class="lbl" data-en="Primary church" data-am="ዋና ቤተክርስቲያን">Primary church</label>
-      <select id="f_church" class="input-field"><option value="">—</option></select>
+      <select id="f_church" class="input-field"><option value="">-</option></select>
     </div>
     <div>
       <label class="lbl" data-en="Member status" data-am="የአባልነት ሁኔታ">Member status</label>
@@ -124,7 +124,7 @@ require __DIR__ . '/_partials/page-shell.php';
 <!-- Table -->
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink"><span data-en="People" data-am="አባላት">People</span> · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink"><span data-en="People" data-am="አባላት">People</span> · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -165,10 +165,10 @@ require __DIR__ . '/_partials/page-shell.php';
       var name = escHtml(p.first_name+' '+p.last_name) + (p.baptismal_name ? ' <span class="text-ink-soft ethiopic">('+escHtml(p.baptismal_name)+')</span>' : '');
       return '<tr>' +
         '<td><p class="font-medium">'+name+'</p>'+(p.phone?'<p class="text-xs text-ink-soft">'+escHtml(p.phone)+'</p>':'')+'</td>' +
-        '<td class="text-ink-soft text-sm">'+escHtml(p.church_name||'—')+'</td>' +
-        '<td class="text-ink-soft text-sm ethiopic">'+escHtml(p.departments||'—')+'</td>' +
+        '<td class="text-ink-soft text-sm">'+escHtml(p.church_name||'-')+'</td>' +
+        '<td class="text-ink-soft text-sm ethiopic">'+escHtml(p.departments||'-')+'</td>' +
         '<td><span class="pill '+pill+'">'+escHtml(st[lang]||st.en)+'</span></td>' +
-        '<td class="text-ink-soft text-sm">'+(p.last_communion_date?('<span data-iso="'+escHtml(p.last_communion_date)+'" data-fmt-style="long">'+escHtml(p.last_communion_date)+'</span>'):'<span class="text-error/70" title="No record">—</span>')+'</td>' +
+        '<td class="text-ink-soft text-sm">'+(p.last_communion_date?('<span data-iso="'+escHtml(p.last_communion_date)+'" data-fmt-style="long">'+escHtml(p.last_communion_date)+'</span>'):'<span class="text-error/70" title="No record">-</span>')+'</td>' +
         '<td class="text-right"><div class="inline-flex items-center gap-1">' +
           '<button class="btn-icon" title="Login / access" data-login="'+p.id+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></button>' +
           '<button class="btn-icon" title="Edit" data-edit="'+p.id+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>' +
@@ -205,7 +205,7 @@ require __DIR__ . '/_partials/page-shell.php';
       churches = c.data || []; depts = d.data || [];
       fillSelect(document.getElementById('fltChurch'), churches, 'id', function(x){return x.short_name||x.name;}, true);
       fillSelect(document.getElementById('f_church'), churches, 'id', function(x){return x.short_name||x.name;}, true);
-      fillSelect(document.getElementById('fltDept'), depts, 'id', function(x){return (x.parent_id?'— ':'')+(x.name_am||x.name);}, true);
+      fillSelect(document.getElementById('fltDept'), depts, 'id', function(x){return (x.parent_id?'· ':'')+(x.name_am||x.name);}, true);
     } catch(e) { gs.toast(e.message,'error'); }
   }
 
@@ -309,7 +309,7 @@ require __DIR__ . '/_partials/page-shell.php';
         if (pw) b.password = pw;
         var res = await gs.api('/api/admin/people/login.php', { method:'POST', body: JSON.stringify(b) });
         loginMsg.className='text-sm'; loginMsg.style.color='#384700';
-        loginMsg.textContent = (curLang()==='am'?'ተፈጥሯል። የይለፍ ቃል፡ ':'Created. Password: ') + (res.generated_password || pw) + (curLang()==='am'?' — አሁን ያጋሩ።':' — share it now.');
+        loginMsg.textContent = (curLang()==='am'?'ተፈጥሯል። የይለፍ ቃል፡ ':'Created. Password: ') + (res.generated_password || pw) + (curLang()==='am'?'  አሁን ያጋሩ።':'  Share it now.');
         load();
       }
     } catch(err){ loginMsg.className='text-sm text-error'; loginMsg.textContent=err.message; }

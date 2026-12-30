@@ -23,6 +23,7 @@ $email = $_SESSION['user_email'] ?? '';
   <link rel="apple-touch-icon" href="/images/logo-mekane-selam-192.png">
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="/assets/js/ec-date.js"></script>
+  <script src="/assets/js/account.js"></script>
   <script>
     tailwind.config = { theme: { extend: {
       colors: {
@@ -52,22 +53,22 @@ $email = $_SESSION['user_email'] ?? '';
 </head>
 <body>
   <header class="sticky top-0 z-40 border-b border-outline-soft/40 bg-surface/85 backdrop-blur-md">
-    <div class="max-w-[1100px] mx-auto px-6 h-16 flex items-center justify-between">
+    <div class="max-w-[1100px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
       <a href="/" class="flex items-center gap-3">
         <img src="/images/logo-mekane-selam.webp" alt="Mekane Selam Sunday School" class="h-8 w-8 rounded-full object-cover">
-        <span class="font-display text-lg font-semibold text-primary" data-en="Mekane Selam Senbet School · Teacher" data-am="መካነ ሰላም · መምህር">Mekane Selam Senbet School · Teacher</span>
+        <span class="hidden md:inline font-display text-lg font-semibold text-primary" data-en="Mekane Selam Senbet School · Teacher" data-am="መካነ ሰላም · መምህር">Mekane Selam Senbet School · Teacher</span>
       </a>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
         <button id="notifBell" class="relative p-2 text-ink-soft hover:text-primary" aria-label="Notifications">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
           <span id="notifBadge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-error text-white text-[10px] font-bold flex items-center justify-center">0</span>
         </button>
-        <div data-lang-toggle class="hidden sm:flex items-center bg-surface-mid rounded-full p-0.5 border border-outline-soft/50">
+        <div data-lang-toggle class="flex items-center bg-surface-mid rounded-full p-0.5 border border-outline-soft/50">
           <button data-lang="en" class="seg-active px-3 py-1 text-xs font-semibold rounded-full">EN</button>
           <button data-lang="am" class="px-3 py-1 text-xs font-semibold rounded-full text-ink-soft">አማ</button>
         </div>
         <span class="text-xs text-ink-soft hidden sm:inline"><?= htmlspecialchars($email) ?></span>
-        <button id="logoutBtn" class="text-xs font-semibold uppercase tracking-widestest text-primary border border-outline-soft px-3 py-2 rounded hover:bg-surface-mid">Logout</button>
+        <button id="logoutBtn" class="text-xs font-semibold uppercase tracking-widestest text-primary border border-outline-soft px-3 py-2 rounded hover:bg-surface-mid" data-en="Sign out" data-am="ውጣ">Sign out</button>
       </div>
     </div>
   </header>
@@ -99,7 +100,7 @@ $email = $_SESSION['user_email'] ?? '';
     <section id="deptWs" class="panel hidden">
       <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h2 id="deptWsTitle" class="font-display text-lg text-ink">—</h2>
+          <h2 id="deptWsTitle" class="font-display text-lg text-ink">-</h2>
           <p id="deptWsSub" class="text-xs text-outline mt-0.5"></p>
         </div>
         <div class="flex bg-surface-mid rounded-md p-0.5 border border-outline-soft/50 flex-wrap" id="deptTabs">
@@ -117,7 +118,7 @@ $email = $_SESSION['user_email'] ?? '';
         <div id="deptClassCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
         <div id="gradeWork" class="hidden border-t border-outline-soft/30 pt-5">
           <div class="flex items-center gap-3 mb-4 flex-wrap">
-            <h3 id="gradeWorkTitle" class="font-display text-base text-ink">—</h3>
+            <h3 id="gradeWorkTitle" class="font-display text-base text-ink">-</h3>
             <label class="text-xs font-semibold uppercase tracking-widestest text-outline ml-auto" data-en="Term" data-am="ወቅት">Term</label>
             <select id="termSel" class="input-sm"></select>
           </div>
@@ -358,7 +359,7 @@ $email = $_SESSION['user_email'] ?? '';
   document.getElementById('notifList').addEventListener('click', async function(e){
     var b=e.target.closest('.js-notif-read'); if(!b) return;
     try{ await api('/api/teacher/notifications.php',{method:'POST',body:JSON.stringify({id:parseInt(b.dataset.id,10)})}); loadNotifs(); }
-    catch(err){ alert(err.message); }
+    catch(err){ gs.alert(err.message); }
   });
 
   // ---------- department chips ----------
@@ -401,7 +402,7 @@ $email = $_SESSION['user_email'] ?? '';
     document.getElementById('deptWs').classList.remove('hidden');
     if(SEL.type==='dept'){
       document.getElementById('deptWsTitle').textContent=deptLabel(SEL.dept);
-      document.getElementById('deptWsSub').textContent=t('Department workflows — students, tasks, files and announcements.','የክፍሉ ስራዎች — ተማሪዎች፣ ስራዎች፣ ፋይሎች እና ማስታወቂያዎች።');
+      document.getElementById('deptWsSub').textContent=t('Department workflows: students, tasks, files and announcements.','የክፍሉ ስራዎች፦ ተማሪዎች፣ ስራዎች፣ ፋይሎች እና ማስታወቂያዎች።');
     }else{
       document.getElementById('deptWsTitle').textContent=t('General (my classes)','አጠቃላይ (የእኔ ክፍሎች)');
       document.getElementById('deptWsSub').textContent=t('Your class-based grades and attendance.','በክፍል ላይ የተመሰረቱ ውጤቶችና መገኘት።');
@@ -534,7 +535,7 @@ $email = $_SESSION['user_email'] ?? '';
     try{
       await api('/api/teacher/grades/finalize.php',{method:'POST',body:JSON.stringify({class_id:CURRENT.class_id,subject_id:CURRENT.subject_id,term_id:term,action:action})});
       loadRoster();
-    }catch(e){ alert(e.message); }
+    }catch(e){ gs.alert(e.message); }
   });
   document.getElementById('saveGrades').addEventListener('click', async function(){
     if(!CURRENT) return;
@@ -566,7 +567,7 @@ $email = $_SESSION['user_email'] ?? '';
     var cards=document.getElementById('attClassCards');
     var work=document.getElementById('attWork');
     if(SEL.type==='dept'){
-      // department roll-call — the roster is the dept's students, no class picker
+      // department roll-call: the roster is the dept's students, no class picker
       cards.classList.add('hidden');
       work.classList.remove('hidden');
       document.getElementById('attWorkTitle').classList.add('hidden');
@@ -644,7 +645,7 @@ $email = $_SESSION['user_email'] ?? '';
       var rows=d.data||[];
       if(!rows.length){ tb.innerHTML='<tr><td colspan="3" class="py-4 text-center text-ink-soft">'+t('No students.','ተማሪ የለም።')+'</td></tr>'; return; }
       tb.innerHTML=rows.map(function(r){
-        var rate=(r.rate!=null)?(r.rate+'%'):'—';
+        var rate=(r.rate!=null)?(r.rate+'%'):'-';
         return '<tr class="border-b border-outline-soft/15"><td class="py-2 pr-4 font-medium">'+escHtml(r.first_name+' '+r.last_name)+'</td>'+
           '<td class="py-2 pr-4">'+rate+'</td>'+
           '<td class="py-2 text-ink-soft">'+r.present+' / '+r.late+' / '+r.absent+' / '+r.excused+'</td></tr>';
@@ -749,7 +750,7 @@ $email = $_SESSION['user_email'] ?? '';
     if(del){
       if(!confirm(t('Archive this task?','ይህን ስራ ወደ አርካይቭ ማዛወር ይፈልጋሉ?'))) return;
       try{ await api('/api/teacher/tasks.php',{method:'DELETE',body:JSON.stringify({id:parseInt(del.dataset.id,10)})}); loadTasks(); }
-      catch(err){ alert(err.message); }
+      catch(err){ gs.alert(err.message); }
       return;
     }
     var ed=e.target.closest('.js-task-edit');
@@ -844,7 +845,7 @@ $email = $_SESSION['user_email'] ?? '';
     try{
       await api('/api/teacher/resources.php',{method:'DELETE',body:JSON.stringify({id:parseInt(b.dataset.id,10)})});
       loadResources();
-    }catch(err){ alert(err.message); }
+    }catch(err){ gs.alert(err.message); }
   });
   document.getElementById('resUploadForm').addEventListener('submit', async function(e){
     e.preventDefault();
@@ -965,7 +966,7 @@ $email = $_SESSION['user_email'] ?? '';
     var b=e.target.closest('.js-evt-withdraw'); if(!b) return;
     if(!confirm(t('Withdraw this proposal?','ይህን ሐሳብ መስረዝ ይፈልጋሉ?'))) return;
     try{ await api('/api/teacher/events.php',{method:'DELETE',body:JSON.stringify({id:parseInt(b.dataset.id,10)})}); loadEvents(); }
-    catch(err){ alert(err.message); }
+    catch(err){ gs.alert(err.message); }
   });
   document.getElementById('eventForm').addEventListener('submit', async function(e){
     e.preventDefault();
@@ -1006,7 +1007,7 @@ $email = $_SESSION['user_email'] ?? '';
   })();
 
   document.getElementById('logoutBtn').addEventListener('click', async function(){
-    try{ await api('/api/auth/logout.php',{method:'POST'}); window.location.href='/'; }catch(e){ alert(e.message); }
+    try{ await api('/api/auth/logout.php',{method:'POST'}); window.location.href='/'; }catch(e){ gs.alert(e.message); }
   });
 
   boot();

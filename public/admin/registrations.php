@@ -50,7 +50,7 @@ require __DIR__ . '/_partials/page-shell.php';
           <div><label class="lbl" data-en="Title (Amharic)" data-am="ርዕስ (አማርኛ)">Title (Amharic)</label><input id="fs_title_am" class="input-field ethiopic" /></div>
           <div><label class="lbl" data-en="Description (English)" data-am="መግለጫ (እንግሊዝኛ)">Description (English)</label><textarea id="fs_desc_en" class="input-field" rows="2"></textarea></div>
           <div><label class="lbl" data-en="Description (Amharic)" data-am="መግለጫ (አማርኛ)">Description (Amharic)</label><textarea id="fs_desc_am" class="input-field ethiopic" rows="2"></textarea></div>
-          <div><label class="lbl" data-en="Department" data-am="ክፍል">Department</label><select id="fs_dept" class="input-field"><option value="">—</option></select></div>
+          <div><label class="lbl" data-en="Department" data-am="ክፍል">Department</label><select id="fs_dept" class="input-field"><option value="">-</option></select></div>
           <div class="grid grid-cols-2 gap-3">
             <div><label class="lbl" data-en="Status" data-am="ሁኔታ">Status</label>
               <select id="fs_status" class="input-field">
@@ -70,7 +70,7 @@ require __DIR__ . '/_partials/page-shell.php';
       <!-- Field builder -->
       <div class="panel">
         <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between">
-          <h3 class="font-display text-base"><span data-en="Fields" data-am="ጥያቄዎች">Fields</span> · <span id="fieldCount" class="text-ink-soft text-sm">—</span></h3>
+          <h3 class="font-display text-base"><span data-en="Fields" data-am="ጥያቄዎች">Fields</span> · <span id="fieldCount" class="text-ink-soft text-sm">-</span></h3>
         </header>
         <div class="p-4">
           <div id="fieldList" class="space-y-2 mb-4"></div>
@@ -114,7 +114,7 @@ require __DIR__ . '/_partials/page-shell.php';
       <!-- Submissions -->
       <div class="panel">
         <header class="px-6 py-4 border-b border-outline-soft/40 flex items-center justify-between flex-wrap gap-2">
-          <h3 class="font-display text-base"><span data-en="Submissions" data-am="ምዝገባዎች">Submissions</span> · <span id="subTotal" class="text-ink-soft text-sm">—</span></h3>
+          <h3 class="font-display text-base"><span data-en="Submissions" data-am="ምዝገባዎች">Submissions</span> · <span id="subTotal" class="text-ink-soft text-sm">-</span></h3>
           <select id="subFilter" class="input-field" style="width:auto;padding:6px 10px">
             <option value="" data-en="All statuses" data-am="ሁሉም ሁኔታ">All statuses</option>
             <option value="new" data-en="New" data-am="አዲስ">New</option>
@@ -131,7 +131,7 @@ require __DIR__ . '/_partials/page-shell.php';
               <th data-en="Status" data-am="ሁኔታ">Status</th>
               <th class="text-right">&nbsp;</th>
             </tr></thead>
-            <tbody id="subBody"><tr><td colspan="5" class="text-center text-ink-soft py-8">—</td></tr></tbody>
+            <tbody id="subBody"><tr><td colspan="5" class="text-center text-ink-soft py-8">-</td></tr></tbody>
           </table>
         </div>
         <div class="px-6 py-3 flex items-center justify-between border-t border-outline-soft/30">
@@ -171,7 +171,7 @@ require __DIR__ . '/_partials/page-shell.php';
     var w = v('formList');
     if(!forms.length){ w.innerHTML='<p class="text-center text-ink-soft py-8 text-sm" data-en="No forms yet." data-am="ገና ቅጽ የለም።">No forms yet.</p>'; return; }
     w.innerHTML = forms.map(function(f){
-      var dept = f.department_name ? (curLang()==='am'?(f.department_name_am||f.department_name):f.department_name) : '—';
+      var dept = f.department_name ? (curLang()==='am'?(f.department_name_am||f.department_name):f.department_name) : '-';
       var newBadge = f.new_count>0 ? '<span class="pill pill-unpaid text-[10px] ml-1">'+f.new_count+' '+(curLang()==='am'?'አዲስ':'new')+'</span>' : '';
       return '<button class="nav-item flex-col !items-start gap-1 '+(current&&current.id===f.id?'active':'')+'" data-form="'+f.id+'">'+
         '<span class="font-medium '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(flabel(f))+'</span>'+
@@ -283,9 +283,9 @@ require __DIR__ . '/_partials/page-shell.php';
     else {
       body.innerHTML = rows.map(function(s){
         var opts=['new','seen','contacted'].map(function(k){ return '<option value="'+k+'" '+(s.status===k?'selected':'')+'>'+(curLang()==='am'?SUB_STATUS[k].am:SUB_STATUS[k].en)+'</option>'; }).join('');
-        var detail = s.items.map(function(i){ return '<div class="py-1"><span class="text-[11px] uppercase tracking-widestest text-outline '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(curLang()==='am'?(i.label_am||i.label_en):i.label_en)+'</span><div class="text-sm">'+escHtml(i.value||'—')+'</div></div>'; }).join('');
-        return '<tr class="cursor-pointer" data-subrow="'+s.id+'"><td class="font-medium">'+escHtml(s.applicant_name||'—')+'</td>'+
-          '<td class="text-ink-soft">'+escHtml(s.applicant_phone||'—')+'</td>'+
+        var detail = s.items.map(function(i){ return '<div class="py-1"><span class="text-[11px] uppercase tracking-widestest text-outline '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(curLang()==='am'?(i.label_am||i.label_en):i.label_en)+'</span><div class="text-sm">'+escHtml(i.value||'-')+'</div></div>'; }).join('');
+        return '<tr class="cursor-pointer" data-subrow="'+s.id+'"><td class="font-medium">'+escHtml(s.applicant_name||'-')+'</td>'+
+          '<td class="text-ink-soft">'+escHtml(s.applicant_phone||'-')+'</td>'+
           '<td class="text-ink-soft text-sm" data-iso="'+escHtml(s.created_at)+'">'+escHtml(gs.fmtDate(s.created_at,'datetime'))+'</td>'+
           '<td><select class="input-field" style="padding:5px 8px" data-substatus="'+s.id+'">'+opts+'</select></td>'+
           '<td class="text-right"><button class="btn-icon danger" title="Archive" data-subdel="'+s.id+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg></button></td></tr>'+

@@ -1,5 +1,5 @@
 <?php
-// public/blog.php — public-facing blog page (no auth)
+// public/blog.php: public-facing blog page (no auth)
 
 require_once __DIR__ . '/../bootstrap.php';
 $year = date('Y');
@@ -15,6 +15,15 @@ $tiktokUrl = $social['tiktok_url']  ?? '';
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Blog · Mekane Selam Senbet School</title>
   <meta name="description" content="Posts and announcements from Mekane Selam Senbet School." />
+  <link rel="canonical" href="https://mekaneselamss.com/blog.php" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mekaneselamss.com/blog.php" />
+  <meta property="og:title" content="Blog · Mekane Selam Senbet School" />
+  <meta property="og:description" content="Posts and announcements from Mekane Selam Senbet School." />
+  <meta property="og:image" content="https://mekaneselamss.com/images/choir-church-front.w800.webp" />
+  <meta property="og:locale" content="am_ET" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

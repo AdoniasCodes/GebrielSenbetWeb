@@ -23,6 +23,7 @@ $email = $_SESSION['user_email'] ?? '';
   <link rel="apple-touch-icon" href="/images/logo-mekane-selam-192.png">
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="/assets/js/ec-date.js"></script>
+  <script src="/assets/js/account.js"></script>
   <script>
     tailwind.config = { theme: { extend: {
       colors: {
@@ -45,18 +46,18 @@ $email = $_SESSION['user_email'] ?? '';
 </head>
 <body>
   <header class="sticky top-0 z-40 border-b border-outline-soft/40 bg-surface/85 backdrop-blur-md">
-    <div class="max-w-[1100px] mx-auto px-6 h-16 flex items-center justify-between">
+    <div class="max-w-[1100px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
       <a href="/" class="flex items-center gap-3">
         <img src="/images/logo-mekane-selam.webp" alt="Mekane Selam Sunday School" class="h-8 w-8 rounded-full object-cover">
-        <span class="font-display text-lg font-semibold text-primary" data-en="Mekane Selam Senbet School · Student" data-am="መካነ ሰላም · ተማሪ">Mekane Selam Senbet School · Student</span>
+        <span class="hidden md:inline font-display text-lg font-semibold text-primary" data-en="Mekane Selam Senbet School · Student" data-am="መካነ ሰላም · ተማሪ">Mekane Selam Senbet School · Student</span>
       </a>
       <div class="flex items-center gap-3">
-        <div data-lang-toggle class="hidden sm:flex items-center bg-surface-mid rounded-full p-0.5 border border-outline-soft/50">
+        <div data-lang-toggle class="flex items-center bg-surface-mid rounded-full p-0.5 border border-outline-soft/50">
           <button data-lang="en" class="seg-active px-3 py-1 text-xs font-semibold rounded-full">EN</button>
           <button data-lang="am" class="px-3 py-1 text-xs font-semibold rounded-full text-ink-soft">አማ</button>
         </div>
         <span class="text-xs text-ink-soft hidden sm:inline"><?= htmlspecialchars($email) ?></span>
-        <button id="logoutBtn" class="text-xs font-semibold uppercase tracking-widestest text-primary border border-outline-soft px-3 py-2 rounded hover:bg-surface-mid">Logout</button>
+        <button id="logoutBtn" class="text-xs font-semibold uppercase tracking-widestest text-primary border border-outline-soft px-3 py-2 rounded hover:bg-surface-mid" data-en="Sign out" data-am="ውጣ">Sign out</button>
       </div>
     </div>
   </header>
@@ -71,19 +72,19 @@ $email = $_SESSION['user_email'] ?? '';
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-4">
       <div class="stat-card">
         <p class="text-[10px] font-semibold uppercase tracking-widestest text-gold mb-1" data-en="Attendance" data-am="የክትትል">Attendance</p>
-        <p id="statAttendance" class="font-display text-2xl text-primary">—</p>
+        <p id="statAttendance" class="font-display text-2xl text-primary">-</p>
       </div>
       <div class="stat-card">
         <p class="text-[10px] font-semibold uppercase tracking-widestest text-gold mb-1" data-en="Subjects graded" data-am="የተመዘገቡ ትምህርቶች">Subjects graded</p>
-        <p id="statSubjects" class="font-display text-2xl text-primary">—</p>
+        <p id="statSubjects" class="font-display text-2xl text-primary">-</p>
       </div>
       <div class="stat-card">
         <p class="text-[10px] font-semibold uppercase tracking-widestest text-gold mb-1" data-en="Average score" data-am="አማካይ ውጤት">Average score</p>
-        <p id="statAvg" class="font-display text-2xl text-primary">—</p>
+        <p id="statAvg" class="font-display text-2xl text-primary">-</p>
       </div>
       <div class="stat-card">
         <p class="text-[10px] font-semibold uppercase tracking-widestest text-gold mb-1" data-en="Balance due" data-am="ቀሪ ክፍያ">Balance due</p>
-        <p id="statBalance" class="font-display text-2xl text-primary">—</p>
+        <p id="statBalance" class="font-display text-2xl text-primary">-</p>
       </div>
     </section>
 
@@ -187,13 +188,13 @@ $email = $_SESSION['user_email'] ?? '';
       }
     }
     var att = STATE.attendance;
-    document.getElementById('statAttendance').textContent = (att && att.rate !== null) ? att.rate + '%' : '—';
+    document.getElementById('statAttendance').textContent = (att && att.rate !== null) ? att.rate + '%' : '-';
     var grades = STATE.grades || [];
     document.getElementById('statSubjects').textContent = grades.length;
     if (grades.length){
       var avg = grades.reduce(function(a,g){ return a + Number(g.score||0); }, 0) / grades.length;
       document.getElementById('statAvg').textContent = avg.toFixed(1);
-    } else { document.getElementById('statAvg').textContent = '—'; }
+    } else { document.getElementById('statAvg').textContent = '-'; }
     document.getElementById('statBalance').textContent = money(STATE.payment_totals.outstanding);
 
     var gb = document.getElementById('gradesBody');
@@ -208,7 +209,7 @@ $email = $_SESSION['user_email'] ?? '';
           '<td class="px-6 py-3 font-medium">' + escHtml(subj) + '</td>' +
           '<td class="px-6 py-3 text-ink-soft">' + term + cur + '</td>' +
           '<td class="px-6 py-3"><span class="font-display text-base text-primary">' + escHtml(g.score) + '</span></td>' +
-          '<td class="px-6 py-3 text-ink-soft">' + escHtml(g.remarks || '—') + '</td>' +
+          '<td class="px-6 py-3 text-ink-soft">' + escHtml(g.remarks || '-') + '</td>' +
         '</tr>';
       }).join('');
     }
@@ -351,7 +352,7 @@ $email = $_SESSION['user_email'] ?? '';
 
   document.getElementById('logoutBtn').addEventListener('click', async function(){
     try { await api('/api/auth/logout.php', { method:'POST' }); window.location.href = '/'; }
-    catch(e) { alert(e.message); }
+    catch(e) { gs.alert(e.message); }
   });
 
   load();

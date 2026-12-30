@@ -1,5 +1,5 @@
 <?php
-// api/admin/posts/upload.php — upload an attachment to an existing post
+// api/admin/posts/upload.php: upload an attachment to an existing post
 // multipart/form-data: post_id, file
 // Stores under public/uploads/posts/<random>.<ext> ; records mime, size, original name in blog_attachments
 

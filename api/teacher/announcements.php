@@ -1,5 +1,5 @@
 <?php
-// api/teacher/announcements.php — direct-post (no approval) announcements scoped
+// api/teacher/announcements.php: direct-post (no approval) announcements scoped
 // to a department the teacher belongs to, optionally narrowed to one of their
 // classes inside that department.
 //   GET  [?department_id=]                        -> announcements this teacher posted

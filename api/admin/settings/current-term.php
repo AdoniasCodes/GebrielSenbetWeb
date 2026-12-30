@@ -1,5 +1,5 @@
 <?php
-// api/admin/settings/current-term.php — GET returns current term, PUT marks one term as current
+// api/admin/settings/current-term.php: GET returns current term, PUT marks one term as current
 
 use App\Database;
 use App\Utils\Response;

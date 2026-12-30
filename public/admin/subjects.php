@@ -50,7 +50,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
 <section class="panel">
   <header class="px-6 py-5 border-b border-outline-soft/40 flex items-center justify-between">
-    <h2 class="font-display text-lg text-ink">All subjects · <span id="rowCount" class="text-ink-soft text-sm">—</span></h2>
+    <h2 class="font-display text-lg text-ink">All subjects · <span id="rowCount" class="text-ink-soft text-sm">-</span></h2>
   </header>
   <div class="table-wrap">
     <table class="data">
@@ -91,8 +91,8 @@ require __DIR__ . '/_partials/page-shell.php';
       var pill = s.is_archived == 1 ? '<span class="pill pill-archived">Archived</span>' : '<span class="pill pill-active">Active</span>';
       return '<tr>' +
         '<td class="font-medium">'+escHtml(s.name)+'</td>' +
-        '<td class="text-ink-soft ethiopic">'+escHtml(s.name_am||'—')+'</td>' +
-        '<td class="text-ink-soft text-sm">'+escHtml(s.description||'—')+'</td>' +
+        '<td class="text-ink-soft ethiopic">'+escHtml(s.name_am||'-')+'</td>' +
+        '<td class="text-ink-soft text-sm">'+escHtml(s.description||'-')+'</td>' +
         '<td>'+pill+'</td>' +
         '<td class="text-right"><div class="inline-flex items-center gap-1">' +
           '<button class="btn-icon" title="Edit" data-edit="'+s.id+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>' +

@@ -1,5 +1,5 @@
 <?php
-// api/admin/departments/index.php — admin CRUD for departments & sub-departments.
+// api/admin/departments/index.php: admin CRUD for departments & sub-departments.
 // GET    /api/admin/departments?include_archived=   → flat list (parent_id gives the tree) + member_count
 // POST   body: { name, name_am?, slug?, parent_id?, description?, sort_order? }
 // PUT    body: { id, name?, name_am?, parent_id?, description?, sort_order? }
@@ -52,7 +52,7 @@ if ($method === 'POST') {
         if (!$prow) Response::error('Parent department not found', 422);
         if ($prow['parent_id'] !== null) Response::error('Cannot nest more than one level deep', 422);
     }
-    $dup = $pdo->prepare('SELECT id FROM departments WHERE slug=? LIMIT 1');
+    $dup = $pdo->prepare('SELECT id FROM departments WHERE slug=? AND is_archived=0 LIMIT 1');
     $dup->execute([$slug]);
     if ($dup->fetch()) Response::error('A department with this slug already exists', 409);
 
@@ -72,6 +72,7 @@ if ($method === 'PUT') {
     if (!$cur->fetch()) Response::error('Department not found', 404);
 
     $fields = []; $params = [];
+    if (array_key_exists('name', $in) && trim((string)$in['name']) === '') Response::error('name cannot be empty', 422);
     if (array_key_exists('name', $in))        { $fields[] = 'name=?';        $params[] = trim((string)$in['name']); }
     if (array_key_exists('name_am', $in))     { $fields[] = 'name_am=?';     $params[] = $in['name_am'] !== '' ? trim((string)$in['name_am']) : null; }
     if (array_key_exists('description', $in)) { $fields[] = 'description=?'; $params[] = $in['description'] !== '' ? trim((string)$in['description']) : null; }
@@ -80,6 +81,9 @@ if ($method === 'PUT') {
         $parentId = (int)$in['parent_id'] ?: null;
         if ($parentId === $id) Response::error('A department cannot be its own parent', 422);
         if ($parentId) {
+            $kids = $pdo->prepare('SELECT 1 FROM departments WHERE parent_id=? AND is_archived=0 LIMIT 1');
+            $kids->execute([$id]);
+            if ($kids->fetch()) Response::error('This department has its own sub-departments, so it cannot go under another one', 422);
             $pc = $pdo->prepare('SELECT parent_id FROM departments WHERE id=? AND is_archived=0');
             $pc->execute([$parentId]);
             $prow = $pc->fetch();

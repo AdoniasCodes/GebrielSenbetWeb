@@ -1,5 +1,5 @@
 <?php
-// api/staff/levels.php — advancement-level management scoped to departments the user heads.
+// api/staff/levels.php: advancement-level management scoped to departments the user heads.
 // GET ?department_id= | POST {department_id, name, name_am?, rank?} | PUT {id, ...} | DELETE {id}
 
 use App\Utils\Response;

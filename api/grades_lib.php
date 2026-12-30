@@ -2,10 +2,18 @@
 // api/grades_lib.php
 // Phase 2.2: the single authority on whether a (class, subject, term) gradebook
 // may be written. Two independent locks, in precedence order:
-//   1) term_closed  (hard) — academic_terms.closed_at set; blocks teacher AND admin.
-//   2) finalized    (soft) — a grade_finalizations row for the gradebook; blocks
+//   1) term_closed  (hard), academic_terms.closed_at set; blocks teacher AND admin.
+//   2) finalized    (soft), a grade_finalizations row for the gradebook; blocks
 //                            the teacher only (admin writes bypass it).
 // Both teacher and admin grade endpoints consult this so the rule lives in one place.
+
+/** A score from request input. Stops with 422 for blank, text, or anything outside 0 to 100. */
+function grade_score($v): float {
+    if (!is_numeric($v) || $v < 0 || $v > 100) {
+        \App\Utils\Response::error('Score must be a number from 0 to 100 / ውጤት ከ0 እስከ 100 ያለ ቁጥር መሆን አለበት', 422);
+    }
+    return (float)$v;
+}
 
 /** True if the term has been closed by an admin (hard lock, blocks everyone). */
 function grade_is_term_closed(\PDO $pdo, int $termId): bool {

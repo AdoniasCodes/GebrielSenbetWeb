@@ -1,5 +1,5 @@
 <?php
-// public/admin/report-card.php — printable report card for one student in one term
+// public/admin/report-card.php: printable report card for one student in one term
 // Query: ?student_id=&term_id=
 
 require_once __DIR__ . '/../../bootstrap.php';
@@ -33,7 +33,7 @@ $ts->execute([$termId]);
 $term = $ts->fetch();
 if (!$term) { http_response_code(404); echo 'Term not found'; exit; }
 
-// Current class (if any) at the time of this term — pick latest non-archived assignment overlapping term dates
+// Current class (if any) at the time of this term: pick latest non-archived assignment overlapping term dates
 $cs = $pdo->prepare("
     SELECT c.id, c.name, c.academic_year, lvl.name AS level_name, t.name AS track_name
     FROM student_class_assignments sca
@@ -132,8 +132,8 @@ $studentName = trim(($student['first_name'] ?? '') . ' ' . ($student['last_name'
   <dl class="meta">
     <div><dt>Student</dt><dd style="font-family:'Newsreader',serif;font-size:18px;color:#16357e;"><?= htmlspecialchars($studentName) ?></dd></div>
     <div><dt>Term</dt><dd><?= htmlspecialchars($term['academic_year']) ?> · <?= htmlspecialchars($term['name']) ?></dd></div>
-    <div><dt>Class</dt><dd><?= htmlspecialchars($class['class_name'] ?? ($class['name'] ?? '—')) ?> <span style="color:#6b7690"><?= $class ? '(' . htmlspecialchars($class['level_name']) . ')' : '' ?></span></dd></div>
-    <div><dt>Track</dt><dd><?= htmlspecialchars($class['track_name'] ?? '—') ?></dd></div>
+    <div><dt>Class</dt><dd><?= htmlspecialchars($class['class_name'] ?? ($class['name'] ?? '-')) ?> <span style="color:#6b7690"><?= $class ? '(' . htmlspecialchars($class['level_name']) . ')' : '' ?></span></dd></div>
+    <div><dt>Track</dt><dd><?= htmlspecialchars($class['track_name'] ?? '-') ?></dd></div>
     <div><dt>Term dates</dt><dd><?= htmlspecialchars($term['start_date']) ?> → <?= htmlspecialchars($term['end_date']) ?></dd></div>
     <div><dt>Issued</dt><dd><?= date('Y-m-d') ?></dd></div>
   </dl>

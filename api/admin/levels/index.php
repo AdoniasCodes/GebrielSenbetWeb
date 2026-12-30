@@ -61,11 +61,14 @@ if ($method === 'PUT') {
     if (array_key_exists('alias', $input)) { $fields[] = 'alias = ?'; $params[] = $input['alias'] !== '' ? trim((string)$input['alias']) : null; }
     if ($sort !== null) { $fields[] = 'sort_order = ?'; $params[] = $sort; }
     if (!$fields) { Response::error('No changes provided', 422); }
+    $ex = $pdo->prepare('SELECT 1 FROM class_levels WHERE id = ? AND is_archived = 0');
+    $ex->execute([$id]);
+    if (!$ex->fetch()) { Response::error('Level not found', 404); }
     $params[] = $id;
     try {
         $stmt = $pdo->prepare('UPDATE class_levels SET ' . implode(', ', $fields) . ' WHERE id = ?');
         $stmt->execute($params);
-        if ($stmt->rowCount() === 0) { Response::error('Level not found or no change', 404); }
+    \App\Audit::log('level.update', 'level', $id);
         Response::json(['message' => 'Level updated']);
     } catch (\PDOException $e) {
         if ((int)$e->getCode() === 23000) { Response::error('Level name conflict', 409); }
@@ -80,6 +83,7 @@ if ($method === 'DELETE') {
     $stmt = $pdo->prepare('UPDATE class_levels SET is_archived = 1, archived_at = NOW() WHERE id = ? AND is_archived = 0');
     $stmt->execute([$id]);
     if ($stmt->rowCount() === 0) { Response::error('Level not found or already archived', 404); }
+    \App\Audit::log('level.archive', 'level', $id);
     Response::json(['message' => 'Level archived']);
 }
 

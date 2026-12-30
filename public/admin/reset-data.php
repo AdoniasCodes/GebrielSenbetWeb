@@ -25,7 +25,7 @@ require __DIR__ . '/_partials/page-shell.php';
 
   <!-- Password -->
   <section class="bg-white rounded-lg border border-outline-soft/40 p-5">
-    <label for="resetPw" class="block text-xs font-semibold uppercase tracking-widestest text-outline mb-1.5" data-en="Reset password" data-am="የማጽጃ የይለፍ ቃል">Reset password</label>
+    <label for="resetPw" class="block text-xs font-semibold uppercase tracking-widestest text-outline mb-1.5" data-en="Your own password" data-am="የራስዎ የይለፍ ቃል">Your own password</label>
     <input id="resetPw" type="password" autocomplete="off" class="w-full max-w-xs border border-outline-soft rounded px-3 py-2 text-sm" placeholder="••••••••" />
     <p class="text-[11px] text-ink-soft mt-1.5" data-en="Required for both actions below." data-am="ከታች ላሉት ሁለቱም ተግባራት ያስፈልጋል።">Required for both actions below.</p>
   </section>
@@ -77,7 +77,7 @@ require __DIR__ . '/_partials/page-shell.php';
   function pw(){ return (document.getElementById('resetPw').value || '').trim(); }
 
   async function runReset(action, confirmMsg){
-    if (!pw()) { gs.toast('Enter the reset password first', 'error'); return; }
+    if (!pw()) { gs.toast('Enter your own password first', 'error'); return; }
     if (!(await gs.confirm(confirmMsg))) return;
     try {
       var d = await gs.api('/api/admin/reset-data/index.php', { method:'POST', body: JSON.stringify({ action: action, password: pw() }) });
@@ -93,18 +93,18 @@ require __DIR__ . '/_partials/page-shell.php';
           '<table class="w-full text-sm"><thead><tr class="text-left text-[11px] uppercase tracking-widestest text-outline">'+
           '<th class="pb-2 pr-4">Role</th><th class="pb-2 pr-4">Email</th><th class="pb-2">Password</th></tr></thead><tbody>'+rows+'</tbody></table>';
         document.getElementById('resultBox').classList.remove('hidden');
-        gs.toast('Reset complete — test accounts created', 'success');
+        gs.toast('Reset complete, test accounts created', 'success');
       } else {
         lastAccounts = null;
         document.getElementById('resultBox').classList.add('hidden');
         var del = d.deleted || {};
         var total = Object.keys(del).reduce(function(s,k){ return s + (parseInt(del[k],10)||0); }, 0);
-        gs.toast('Wiped clean — ' + total + ' rows deleted', 'success');
+        gs.toast('Wiped clean: ' + total + ' rows deleted', 'success');
       }
       document.getElementById('resetPw').value = '';
       loadCounts();
     } catch(e){
-      gs.toast(e.message === 'Invalid reset password' ? 'Invalid reset password' : e.message, 'error');
+      gs.toast(e.message, 'error');
     }
   }
 

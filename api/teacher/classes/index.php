@@ -1,5 +1,5 @@
 <?php
-// api/teacher/classes/index.php — the classes + subjects this teacher teaches,
+// api/teacher/classes/index.php: the classes + subjects this teacher teaches,
 // plus the term list (for grade/attendance pickers).
 use App\Utils\Response;
 
