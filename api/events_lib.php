@@ -50,3 +50,25 @@ function events_upcoming(\PDO $pdo, int $limit, ?int $withinDays = null): array 
     usort($rows, static fn($a, $b) => strcmp($a['start_datetime'], $b['start_datetime']));
     return array_slice($rows, 0, $limit);
 }
+
+/** Approved events by date ('Y-m-d') between two dates, with every repeat in that time. */
+function events_between(\PDO $pdo, string $from, string $to): array {
+    $q = $pdo->prepare("SELECT e.id, e.title, e.title_am, e.start_datetime, e.end_datetime, e.location_en, e.location_am, e.is_recurring,
+               r.freq, r.interval_num, r.until_date
+          FROM events e LEFT JOIN event_recurrence_rules r ON r.event_id = e.id
+         WHERE e.is_archived = 0 AND e.status = 'approved' AND e.start_datetime < DATE_ADD(?, INTERVAL 1 DAY)
+           AND (e.is_recurring = 1 OR e.start_datetime >= ?)
+         ORDER BY e.start_datetime");
+    $q->execute([$to, $from]);
+    $out = [];
+    foreach ($q->fetchAll() as $e) {
+        $length = $e['end_datetime'] ? max(0, strtotime($e['end_datetime']) - strtotime($e['start_datetime'])) : 0;
+        $at = new \DateTimeImmutable($from . ' 00:00:00');
+        while (($n = event_next($e, $at)) && ($day = substr($n['start_datetime'], 0, 10)) <= $to) {
+            if ($day >= $from) $out[$day][] = array_intersect_key($n, array_flip(['id', 'title', 'title_am', 'start_datetime', 'location_en', 'location_am']));
+            if ((int)$e['is_recurring'] !== 1 || empty($e['freq'])) break;
+            $at = (new \DateTimeImmutable($n['start_datetime']))->modify('+' . ($length + 1) . ' seconds');
+        }
+    }
+    return $out;
+}

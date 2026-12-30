@@ -46,6 +46,7 @@
     if (input == null || input === '') return null;
     if (input instanceof Date) return isNaN(input) ? null : input;
     var s = String(input).replace(' ', 'T');
+    if (s.length === 10) s += 'T00:00:00'; // a bare date is read as UTC and can slip a day
     var d = new Date(s);
     return isNaN(d) ? null : d;
   }

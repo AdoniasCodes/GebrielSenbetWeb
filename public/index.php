@@ -69,6 +69,7 @@ $ttHandle   = $social['tiktok_handle']  ?? '';
 
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="/assets/js/ec-date.js"></script>
+  <script src="/assets/js/church-calendar.js"></script>
   <script src="/assets/js/video-embed.js"></script>
   <script>
     tailwind.config = {
@@ -256,6 +257,8 @@ $ttHandle   = $social['tiktok_handle']  ?? '';
   </header>
 
   <main>
+
+    <div data-church-day class="max-w-[1280px] mx-auto px-4 lg:px-8 py-4"></div>
 
     <!-- ============ HERO ============ -->
     <section class="relative overflow-hidden">
@@ -820,7 +823,7 @@ $ttHandle   = $social['tiktok_handle']  ?? '';
           <p class="eyebrow"><span class="rule-gold-tiny"></span><span data-en="The Year Ahead" data-am="መጪው ዓመት">The Year Ahead</span><span class="rule-gold-tiny"></span></p>
           <h2 class="font-display text-3xl lg:text-4xl text-primary mt-4" data-en="Upcoming." data-am="መጪ ዝግጅቶች።">Upcoming.</h2>
         </div>
-        <a href="#" class="link-arrow inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widestest text-primary">
+        <a href="/calendar.php" class="link-arrow inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widestest text-primary">
           <span data-en="See full calendar" data-am="ሙሉ የቀን መቁጠሪያ ይመልከቱ">See full calendar</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
         </a>
@@ -1149,7 +1152,7 @@ $ttHandle   = $social['tiktok_handle']  ?? '';
           <ul class="space-y-2.5 text-sm text-ink-soft">
             <li data-en="Mekane Selam Church" data-am="የመካነ ሰላም ቤተ ክርስቲያን">Mekane Selam Church</li>
             <li data-en="Addis Ababa, Ethiopia" data-am="አዲስ አበባ፣ ኢትዮጵያ">Addis Ababa, Ethiopia</li>
-            <li><a href="mailto:hello@gebriel.eagleeyebgp.com" class="hover:text-primary transition-colors">hello@gebriel.eagleeyebgp.com</a></li>
+            <li><a href="mailto:contact@mekaneselamss.com" class="hover:text-primary transition-colors">contact@mekaneselamss.com</a></li>
           </ul>
         </div>
       </div>

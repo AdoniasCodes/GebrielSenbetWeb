@@ -76,7 +76,7 @@ $tiktokUrl = $social['tiktok_url']  ?? '';
       <nav class="hidden md:flex items-center gap-8 text-[15px] text-ink-soft">
         <a class="hover:text-primary" href="/#about" data-en="About" data-am="ስለ እኛ">About</a>
         <a class="hover:text-primary" href="/#programs" data-en="Programs" data-am="ፕሮግራሞች">Programs</a>
-        <a class="hover:text-primary" href="/#calendar" data-en="Calendar" data-am="የቀን መቁጠሪያ">Calendar</a>
+        <a class="hover:text-primary" href="/calendar.php" data-en="Calendar" data-am="የቀን መቁጠሪያ">Calendar</a>
         <a class="text-primary font-semibold" href="/blog.php" data-en="Blog" data-am="ብሎግ">Blog</a>
       </nav>
       <div class="flex items-center gap-3">

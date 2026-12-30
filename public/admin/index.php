@@ -13,6 +13,9 @@ $active_nav = 'dashboard';
 require __DIR__ . '/_partials/page-shell.php';
 ?>
 
+<script src="/assets/js/church-calendar.js"></script>
+<div data-church-day></div>
+
 <!-- Stat cards -->
 <div id="statCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
   <div class="stat-card border-t-primary">

@@ -9,3 +9,5 @@
 - New unique keys must use the `active_guard` pattern (see migration 033), so archived items can be added again.
 - Accounts are created, archived and restored only through `api/person_accounts_lib.php`; payment status always comes from the amounts.
 - Keep the API usable by an app: the Telegram mini app and mobile app come next (Adonias, 2026-12-30).
+- Church dates come only from `api/church_calendar_lib.php` (a `rule` on the holidays row). Never type a feast's date by hand.
+- School email: contact@mekaneselamss.com.

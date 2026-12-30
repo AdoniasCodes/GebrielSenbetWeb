@@ -27,12 +27,13 @@ require __DIR__ . '/_partials/page-shell.php';
     <input type="hidden" id="f_id" />
     <div><label class="lbl" data-en="Name (English)" data-am="ስም (እንግሊዝኛ)">Name (English)</label><input id="f_name" class="input-field" /></div>
     <div><label class="lbl" data-en="Name (Amharic)" data-am="ስም (አማርኛ)">Name (Amharic)</label><input id="f_name_am" class="input-field ethiopic" /></div>
-    <div><label class="lbl" data-en="Date" data-am="ቀን">Date</label><input id="f_date" type="date" class="input-field" /></div>
+    <div id="dateWrap"><label class="lbl" data-en="Date" data-am="ቀን">Date</label><input id="f_date" type="date" class="input-field" /></div>
+    <p id="autoDate" class="hidden text-sm text-ink-soft self-end pb-3" data-en="This date is worked out every year by the church calendar." data-am="ይህ ቀን በየዓመቱ በቤተ ክርስቲያን የቀን መቁጠሪያ ይሰላል።">This date is worked out every year by the church calendar.</p>
     <div>
       <label class="lbl" data-en="Scale" data-am="መጠን">Scale</label>
       <select id="f_scale" class="input-field"><option value="major" data-en="Major" data-am="ትልቅ">Major</option><option value="minor" data-en="Minor" data-am="ትንሽ">Minor</option></select>
     </div>
-    <div class="flex items-center gap-2 pt-6"><input id="f_recurring" type="checkbox" class="w-4 h-4" checked /><label for="f_recurring" class="text-sm" data-en="Recurs every year" data-am="በየዓመቱ ይደጋገማል">Recurs every year</label></div>
+    <div id="recurWrap" class="flex items-center gap-2 pt-6"><input id="f_recurring" type="checkbox" class="w-4 h-4" checked /><label for="f_recurring" class="text-sm" data-en="Recurs every year" data-am="በየዓመቱ ይደጋገማል">Recurs every year</label></div>
     <div class="md:col-span-2"><label class="lbl" data-en="Description" data-am="መግለጫ">Description</label><textarea id="f_desc" rows="2" class="input-field"></textarea></div>
     <div class="md:col-span-2 flex items-center gap-3">
       <button type="submit" class="btn-primary" data-en="Save" data-am="አስቀምጥ">Save</button>
@@ -46,6 +47,11 @@ require __DIR__ . '/_partials/page-shell.php';
   <section class="panel lg:col-span-1 self-start">
     <header class="px-5 py-4 border-b border-outline-soft/40"><h2 class="font-display text-base" data-en="Holidays" data-am="በዓላት">Holidays</h2></header>
     <div id="holList" class="p-3 space-y-1 max-h-[70vh] overflow-y-auto"><p class="text-center text-ink-soft py-8 text-sm">Loading…</p></div>
+    <details id="arcWrap" class="hidden px-5 py-4 border-t border-outline-soft/40">
+      <summary class="text-sm text-primary cursor-pointer" data-en="Archived feasts" data-am="በማኅደር ያሉ በዓላት">Archived feasts</summary>
+      <p class="text-xs text-ink-soft mt-2" data-en="Archived feasts are kept here. Who serves must be assigned again." data-am="በማኅደር የተቀመጡ በዓላት እዚህ ይገኛሉ። የሚያገለግሉት እንደገና መመደብ አለባቸው።">Archived feasts are kept here. Who serves must be assigned again.</p>
+      <ul id="arcList" class="mt-2"></ul>
+    </details>
   </section>
 
   <section class="lg:col-span-2 space-y-6">
@@ -78,7 +84,7 @@ require __DIR__ . '/_partials/page-shell.php';
 <style>.lbl{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.18em;color:#3f4658;margin-bottom:6px;}</style>
 
 <script>
-  var holidays=[], depts=[], churches=[], current=null, serving=[], deptLevels={};
+  var archived=[], holidays=[], depts=[], churches=[], current=null, serving=[], deptLevels={};
   function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function curLang(){ return document.documentElement.getAttribute('data-lang')||'en'; }
   function v(id){return document.getElementById(id);}
@@ -90,16 +96,27 @@ require __DIR__ . '/_partials/page-shell.php';
       var active=current&&current.id===h.id;
       var nm=curLang()==='am'?(h.name_am||h.name):(h.name||h.name_am);
       var scalePill=h.scale==='major'?'<span class="pill pill-active" style="font-size:9px">'+(curLang()==='am'?'ትልቅ':'major')+'</span>':'';
-      return '<button class="nav-item '+(active?'active':'')+'" data-hol="'+h.id+'"><span class="flex-1 '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(nm)+' '+scalePill+'</span><span class="text-[11px] text-ink-soft">'+(h.holiday_date?escHtml(h.holiday_date.slice(5)):'-')+'</span></button>';
+      return '<button class="nav-item w-full text-left '+(active?'active':'')+'" data-hol="'+h.id+'"><span class="flex-1 '+(curLang()==='am'?'ethiopic':'')+'">'+escHtml(nm)+' '+scalePill+'</span><span class="text-[11px] text-ink-soft">'+(h.next_date?escHtml(EC.fmtDate(h.next_date,'short')):'-')+'</span></button>';
     }).join('');
   }
 
+  function renderArchived(){
+    v('arcWrap').classList.toggle('hidden',!archived.length);
+    v('arcList').innerHTML=archived.map(function(h){
+      return '<li class="flex items-center justify-between gap-3 py-1"><span class="text-sm">'+escHtml(curLang()==='am'?(h.name_am||h.name):(h.name||h.name_am))+'</span><button type="button" class="btn-ghost" data-restore="'+h.id+'">'+(curLang()==='am'?'ወደነበረበት መልስ':'Restore')+'</button></li>';
+    }).join('');
+  }
+  v('arcList').addEventListener('click', async function(e){
+    var b=e.target.closest('[data-restore]'); if(!b)return;
+    try{ var id=parseInt(b.dataset.restore,10); await gs.api('/api/admin/holidays/index.php',{method:'PUT',body:JSON.stringify({id:id,restore:1})}); loadAll(id); }catch(err){gs.toast(err.message,'error');}
+  });
+
   async function loadAll(keepId){
-    var [h,d,c]=await Promise.all([ gs.api('/api/admin/holidays/index.php'), gs.api('/api/admin/departments/index.php'), gs.api('/api/admin/churches/index.php') ]);
-    holidays=h.data||[]; depts=d.data||[]; churches=c.data||[];
+    var [h,d,c]=await Promise.all([ gs.api('/api/admin/holidays/index.php?include_archived=1'), gs.api('/api/admin/departments/index.php'), gs.api('/api/admin/churches/index.php') ]);
+    holidays=(h.data||[]).filter(function(x){return x.is_archived!=1;}); archived=(h.data||[]).filter(function(x){return x.is_archived==1;}); depts=d.data||[]; churches=c.data||[];
     v('s_dept').innerHTML=depts.map(function(x){return '<option value="'+x.id+'">'+escHtml((x.parent_id?'↳ ':'')+(x.name_am||x.name))+'</option>';}).join('');
     v('s_church').innerHTML='<option value="">Both</option>'+churches.map(function(x){return '<option value="'+x.id+'">'+escHtml(x.short_name||x.name)+'</option>';}).join('');
-    renderHolList();
+    renderHolList(); renderArchived();
     if(keepId){ var s=holidays.find(function(x){return x.id===keepId;}); if(s) selectHol(keepId); }
     await loadDeptLevels(parseInt(v('s_dept').value,10));
   }
@@ -114,7 +131,7 @@ require __DIR__ . '/_partials/page-shell.php';
     current=holidays.find(function(x){return x.id===id;}); if(!current)return;
     v('empty').classList.add('hidden'); v('detail').classList.remove('hidden');
     v('detName').textContent=curLang()==='am'?(current.name_am||current.name):(current.name||current.name_am);
-    v('detSub').textContent=(current.holiday_date||'')+(current.scale==='major'?(' · '+(curLang()==='am'?'ትልቅ በዓል':'major')):'')+(current.description?(' · '+current.description):'');
+    v('detSub').textContent=(current.next_date?EC.fmtDate(current.next_date,'long'):'')+(current.rule?(' · '+(curLang()==='am'?'በራስ-ሰር የሚሰላ ቀን':'automatic date')):'')+(current.scale==='major'?(' · '+(curLang()==='am'?'ትልቅ በዓል':'major')):'')+(current.description?(' · '+current.description):'');
     renderHolList();
     await loadServing(id);
   }
@@ -141,6 +158,7 @@ require __DIR__ . '/_partials/page-shell.php';
     formPanel.classList.remove('hidden'); msg.classList.add('hidden');
     v('f_id').value=item?item.id:''; v('f_name').value=item?(item.name||''):''; v('f_name_am').value=item?(item.name_am||''):'';
     v('f_date').value=item&&item.holiday_date?item.holiday_date:''; v('f_scale').value=item?(item.scale||'minor'):'minor';
+    var auto=!!(item&&item.rule); v('dateWrap').classList.toggle('hidden',auto); v('recurWrap').classList.toggle('hidden',auto); v('autoDate').classList.toggle('hidden',!auto);
     v('f_recurring').checked=item?(item.is_recurring_annually==1):true; v('f_desc').value=item?(item.description||''):'';
     v('formTitle').textContent=item?(curLang()==='am'?'በዓል አርትዕ':'Edit holiday'):(curLang()==='am'?'አዲስ በዓል':'New holiday');
     formPanel.scrollIntoView({behavior:'smooth',block:'center'});

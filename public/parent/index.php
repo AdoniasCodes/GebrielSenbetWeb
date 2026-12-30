@@ -26,6 +26,7 @@ $initials = strtoupper(substr($email, 0, 2));
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="/assets/js/ec-date.js"></script>
   <script src="/assets/js/account.js"></script>
+  <script src="/assets/js/church-calendar.js"></script>
   <script>
     tailwind.config = { theme: { extend: {
       colors: {
@@ -65,6 +66,7 @@ $initials = strtoupper(substr($email, 0, 2));
   </header>
 
   <main class="max-w-[1100px] mx-auto px-6 py-10 space-y-8">
+    <div data-church-day></div>
     <section>
       <p class="text-[11px] font-semibold uppercase tracking-widestest text-gold mb-2" data-en="Welcome" data-am="እንኳን ደህና መጡ">Welcome</p>
       <h1 class="font-display text-3xl text-primary" data-en="Your family" data-am="ቤተሰብዎ">Your family</h1>

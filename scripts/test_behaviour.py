@@ -183,5 +183,40 @@ def _():
     v=lambda x,n:{'phone':f'09{int(time.time()*10)%1000000:06d}{n:02d}','date':'2015-01-01','select':opt(x),'number':'5','email':'a@t.t'}.get(x.get('field_type') or x.get('type'),f'Name {n}')
     codes=[c('POST','/api/registrations/submit.php',{'form_id':f['id'],'answers':{str(x['id']):v(x,n) for x in f['fields']}}) for n in range(10)]
     assert all(r[0] in(200,201) for r in codes),codes[0]; return True
+@t('calendar gives Fasika 2015-2020 and its fast on the published dates')
+def _():
+    P=C(); want={2015:(8,8,'2023-04-16'),2016:(8,27,'2024-05-05'),2017:(8,12,'2025-04-20'),2018:(8,4,'2026-04-12'),2019:(8,24,'2027-05-02'),2020:(8,8,'2028-04-16')}
+    for y,(m,d,g) in want.items():
+        days=P('GET',f'/api/calendar/index.php?year={y}&month={m}')[1]['data']['days']; x=days[d-1]; eve=days[d-2]
+        if x['date']!=g or not any('Fasika' in f['name'] for f in x['feasts']) or x['fast'] or eve['fast']['id']!='abiy' or eve['fast']['day']!=55: return False
+    return True
+@t('calendar covers whole years without gaps, Genna is always 7 January')
+def _():
+    P=C(); last=None
+    for y in (2015,2016):
+        for m in range(1,14):
+            for d in P('GET',f'/api/calendar/index.php?year={y}&month={m}')[1]['data']['days']:
+                g=datetime.date.fromisoformat(d['date'])
+                if (last and (g-last).days!=1) or g.weekday()!=d['weekday']: return False
+                if any('Genna' in f['name'] for f in d['feasts'])!=((g.month,g.day)==(1,7)): return False
+                last=g
+    return P('GET','/api/calendar/index.php?year=2019&month=14')[0]==422
+@t('feast dates cannot be typed over, own days can, a day with no year repeats')
+def _():
+    H='/api/admin/holidays/index.php'; f=next(h for h in A('GET',H)[1]['data'] if h['rule']=='fasika')
+    A('PUT',H,{'id':f['id'],'holiday_date':'2020-01-01'}); g=next(h for h in A('GET',H)[1]['data'] if h['id']==f['id'])
+    bad=A('POST',H,{'name':'X','holiday_date':'2026-02-31'}); own=A('POST',H,{'name':'Own '+U,'holiday_date':'2020-01-07','is_recurring_annually':1}); i=own[1]['id']
+    n=next(h for h in A('GET',H)[1]['data'] if h['id']==i)['next_date']; A('DELETE',H,{'id':i})
+    return g['next_date']==f['next_date'] and g['holiday_date'] is None and bad[0]==422 and n>=str(D())
+@t('an archived feast can be brought back with its rule')
+def _():
+    H='/api/admin/holidays/index.php'; ids=lambda:{h['id']:h['rule'] for h in A('GET',H)[1]['data']}; i=next(k for k,r in ids().items() if r=='rikbe_kahnat')
+    A('DELETE',H,{'id':i}); gone=i not in ids(); A('PUT',H,{'id':i,'restore':1}); return gone and ids().get(i)=='rikbe_kahnat'
+@t('a weekly event shows on every week of the calendar month')
+def _():
+    s=D()-datetime.timedelta(days=70); e=A('POST','/api/admin/events/',{'title':'Wk '+U,'start_datetime':f'{s} 09:00:00','end_datetime':f'{s} 10:00:00','is_recurring':1,'recurrence':{'freq':'weekly','interval_num':1}}); assert e[0] in(200,201),e
+    q("update events set status='approved' where title='Wk %s'"%U); days=C()('GET','/api/calendar/index.php')[1]['data']['days']
+    hit=[d for d in days if any(x['title']=='Wk '+U for x in d['events'])]; q("update events set is_archived=1 where title='Wk %s'"%U)
+    return len(hit)>=(4 if len(days)==30 else 0) and all(d['weekday']==s.weekday() for d in hit)
 print(f'\n{sum(R)} pass, {len(R)-sum(R)} fail')
 sys.exit(0 if all(R) else 1)

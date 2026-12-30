@@ -34,6 +34,8 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
     gs.confirm = function(m){ return Promise.resolve(window.confirm(m)); };
   </script>
   <script src="/assets/js/account.js"></script>
+  <script src="/assets/js/ec-date.js"></script>
+  <script src="/assets/js/church-calendar.js"></script>
   <style>
     html,body{background:#f4f7fc;} .font-display{font-family:'Newsreader','Noto Serif Ethiopic',serif;} .ethiopic{font-family:'Noto Sans Ethiopic',serif;}
     .seg-active{background:#fed175;color:#16357e;}
@@ -73,6 +75,8 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
       <button id="logoutBtn" class="btn-ghost" data-en="Sign out" data-am="ውጣ">Sign out</button>
     </div>
   </header>
+
+  <div data-church-day class="mb-6"></div>
 
   <!-- Notifications panel -->
   <section id="notifPanel" class="panel hidden mb-6">

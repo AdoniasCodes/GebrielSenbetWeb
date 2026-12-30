@@ -1,6 +1,6 @@
 <?php
 /**
- * db/seeds/demo_seed.php — comprehensive DEMO data for local testing.
+ * db/seeds/demo_seed.php: comprehensive DEMO data for local testing.
  *
  * Fills every pre-defined category (churches, departments, choir levels,
  * Grades 1–11, curriculum subjects) AND populates them with realistic,
@@ -42,7 +42,7 @@ echo "Seeding demo data...\n";
 // ---------------------------------------------------------------------------
 $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
 foreach ([
-    'attendance_records','attendance_sessions','serving_assignments','holidays',
+    'attendance_records','attendance_sessions','serving_assignments',
     'grades','payments','student_class_assignments','teacher_subject_assignments',
     'student_guardians','department_memberships','students','teachers','people',
     'classes','academic_terms','grade_subjects','notifications',
@@ -104,7 +104,7 @@ insert($pdo, 'academic_terms', [
 echo "  terms: Term I (current) + Term II\n";
 
 // ---------------------------------------------------------------------------
-// 3) Classes — one "Section A" per grade for academic year 2018
+// 3) Classes: one "Section A" per grade for academic year 2018
 // ---------------------------------------------------------------------------
 $classOfGrade = []; // sort_order => class_id
 foreach ($levels as $sort => $lvl) {
@@ -115,7 +115,7 @@ foreach ($levels as $sort => $lvl) {
 echo "  classes: " . count($classOfGrade) . " (one section per grade)\n";
 
 // ---------------------------------------------------------------------------
-// 4) grade_subjects — curriculum mapping (grows with grade level)
+// 4) grade_subjects: curriculum mapping (grows with grade level)
 // ---------------------------------------------------------------------------
 $gradeSubjects = []; // sort_order => [subject_id,...]
 foreach ($levels as $sort => $lvl) {
@@ -227,7 +227,7 @@ foreach ($gradePlan as $grade) {
 echo "  students: " . count($students) . " (enrolled)\n";
 
 // ---------------------------------------------------------------------------
-// 8) Standalone members/staff (person only — no student/teacher login)
+// 8) Standalone members/staff (person only: no student/teacher login)
 // ---------------------------------------------------------------------------
 $members = [];
 for ($i = 0; $i < 12; $i++) {
@@ -236,7 +236,7 @@ for ($i = 0; $i < 12; $i++) {
 echo "  members/staff: " . count($members) . "\n";
 
 // ---------------------------------------------------------------------------
-// 9) Department memberships — every department gets a head + members
+// 9) Department memberships: every department gets a head + members
 // ---------------------------------------------------------------------------
 $addMember = function(int $personId, int $deptId, ?int $levelId = null, ?string $title = null, bool $head = false) use ($pdo) {
     // skip dup
@@ -249,14 +249,14 @@ $addMember = function(int $personId, int $deptId, ?int $levelId = null, ?string 
     ]);
 };
 
-// Education (ትምህርት) — head = a teacher; members = teachers + a top grade-11 student (instructor cycle)
+// Education (ትምህርት): head = a teacher; members = teachers + a top grade-11 student (instructor cycle)
 $addMember($teachers[0]['person_id'], $deptId['timhirt'], null, 'Department Head', true);
 $addMember($teachers[1]['person_id'], $deptId['timhirt'], null, 'Curriculum Coordinator');
 $addMember($teachers[2]['person_id'], $deptId['timhirt'], null, 'Teacher Recruiter');
 $topStudent = end($students); // a grade-11 student
 $addMember($topStudent['person_id'], $deptId['timhirt'], null, 'Student Instructor (lower grades)');
 
-// Choir (መዝሙር) — head is a Regular Servant; members across all 4 levels (mix of senior students + members)
+// Choir (መዝሙር): head is a Regular Servant; members across all 4 levels (mix of senior students + members)
 $choirPeople = [
     [$members[0], 'Regular Servant', true,  'Head Servant'],
     [$members[1], 'Regular Servant', false, 'Servant'],
@@ -302,7 +302,7 @@ $addMember($members[0], $deptId['secretariat'], null, 'Secretary', true); // cho
 $addMember($members[4], $deptId['construction'], null, 'Committee Head', true);
 $addMember($members[6], $deptId['construction'], null, 'Member');
 
-// Parents' Committee (ወላጆች ኮሚቴ) — dedicated parent members
+// Parents' Committee (ወላጆች ኮሚቴ): dedicated parent members
 $pc1 = $createPerson(['joined_at' => '2019-09-01']);
 $pc2 = $createPerson(['joined_at' => '2020-09-01']);
 $pc3 = $createPerson(['joined_at' => '2021-09-01']);
@@ -335,7 +335,7 @@ if ($staffRoleId) {
 echo "  staff (dept-head) logins: " . count($staffHeadLogins) . "\n";
 
 // ---------------------------------------------------------------------------
-// 10) Grades — for each enrolled student, score every subject in their grade
+// 10) Grades: for each enrolled student, score every subject in their grade
 // ---------------------------------------------------------------------------
 $gradeCount = 0;
 foreach ($students as $st) {
@@ -352,7 +352,7 @@ foreach ($students as $st) {
 echo "  grades: $gradeCount (Term I)\n";
 
 // ---------------------------------------------------------------------------
-// 11) Teacher assignments — spread teachers over classes & subjects
+// 11) Teacher assignments: spread teachers over classes & subjects
 // ---------------------------------------------------------------------------
 $assignCount = 0;
 foreach ($students as $st) {
@@ -375,7 +375,7 @@ foreach ($classOfGrade as $sort => $classId) {
 echo "  teacher assignments: $assignCount\n";
 
 // ---------------------------------------------------------------------------
-// 12) Payments — one per student for the current term (mixed status)
+// 12) Payments: one per student for the current term (mixed status)
 // ---------------------------------------------------------------------------
 foreach ($students as $st) {
     $roll = mt_rand(1, 100);
@@ -391,7 +391,7 @@ foreach ($students as $st) {
 echo "  payments: " . count($students) . " (Term I)\n";
 
 // ---------------------------------------------------------------------------
-// 13) Parents — 2 parent logins linked to students (parent portal testable)
+// 13) Parents: 2 parent logins linked to students (parent portal testable)
 // ---------------------------------------------------------------------------
 $adminUserId = (int)$pdo->query("SELECT id FROM users WHERE role_id={$roleId['admin']} ORDER BY id LIMIT 1")->fetchColumn();
 for ($i = 0; $i < 2; $i++) {
@@ -414,7 +414,7 @@ echo "  parents: " . count($parentEmails) . " (linked to students)\n";
 $announce = [
     ['Welcome to the 2018 School Year', 'Registration for all grades is now open. Classes begin the first Sunday of ጥቅምት.'],
     ['Choir Service Schedule Posted', 'The መዝሙር department serving roster for the upcoming holidays is now available.'],
-    ['Tuition Reminder — Term I', 'Families are kindly reminded to settle Term I contributions at the secretariat.'],
+    ['Tuition Reminder: Term I', 'Families are kindly reminded to settle Term I contributions at the secretariat.'],
     ['Pilgrimage to Historic Sites', 'The ጉዞ department is organizing a blessed trip; sign up with your group leader.'],
 ];
 foreach ($announce as $a) {
@@ -436,31 +436,21 @@ foreach ($events as $e) {
 echo "  announcements: " . count($announce) . " · holiday events: " . count($events) . "\n";
 
 // ---------------------------------------------------------------------------
-// 15) Phase B — holidays, serving assignments, attendance
+// 15) Phase B: holidays, serving assignments, attendance
 // ---------------------------------------------------------------------------
-$holidayRows = [
-    ['Timket (Epiphany)', 'ጥምቀት', '2026-01-19', 'major'],
-    ['Meskel (Finding of the True Cross)', 'መስቀል', '2025-09-27', 'major'],
-    ['Genna (Nativity)', 'ገና', '2026-01-07', 'major'],
-    ['Feast of St. Gabriel', 'ቅዱስ ገብርኤል', '2026-07-26', 'major'],
-    ['Buhe', 'ቡሄ', '2025-08-19', 'minor'],
-    ['Hidar Tsion', 'ሕዳር ጽዮን', '2025-11-30', 'minor'],
-];
-$holidayIds = [];
-foreach ($holidayRows as $h) {
-    $holidayIds[$h[1]] = insert($pdo, 'holidays', ['name' => $h[0], 'name_am' => $h[1], 'holiday_date' => $h[2], 'scale' => $h[3], 'is_recurring_annually' => 1]);
-}
+// Feasts come from migration 034; look them up by rule.
+$holidayIds = $pdo->query("SELECT rule, id FROM holidays WHERE rule IS NOT NULL AND is_archived=0")->fetchAll(PDO::FETCH_KEY_PAIR);
 // Serving assignments: choir (mezmur) serves the majors. Regular Servants lead
 // the big feasts (both churches); Successors serve smaller ones with seniors.
 $mezmur = $deptId['mezmur'];
 $lvlRegular = $choirLevel['Regular Servant'] ?? null;
 $lvlT1 = $choirLevel['Successor 1'] ?? null;
 $serv = [
-    ['ቅዱስ ገብርኤል', $lvlRegular, $churchIds[0], 0],
-    ['ቅዱስ ገብርኤል', $lvlRegular, $churchIds[1], 0],
-    ['ጥምቀት',       $lvlRegular, null, 0],
-    ['መስቀል',       $lvlT1, null, 1],
-    ['ገና',         $lvlT1, $churchIds[0], 1],
+    ['fixed:11-19', $lvlRegular, $churchIds[0], 0],
+    ['fixed:11-19', $lvlRegular, $churchIds[1], 0],
+    ['fixed:05-11', $lvlRegular, null, 0],
+    ['fixed:01-17', $lvlT1, null, 1],
+    ['genna',       $lvlT1, $churchIds[0], 1],
 ];
 $servCount = 0;
 foreach ($serv as $s) {
@@ -473,8 +463,8 @@ echo "  holidays: " . count($holidayIds) . " · serving assignments: $servCount\
 // Attendance: a few class roll-calls + choir service roll-calls.
 $attStatuses = ['present','present','present','present','late','absent','excused'];
 $attSessions = 0; $attRecords = 0;
-// class sessions for every grade (so academic attendance — and thus serving
-// eligibility — has data for all enrolled students)
+// class sessions for every grade (so academic attendance, and thus serving
+// eligibility, has data for all enrolled students)
 foreach (array_keys($classOfGrade) as $g) {
     foreach (['2025-10-12','2025-10-19','2025-10-26'] as $date) {
         $sid = insert($pdo, 'attendance_sessions', ['context_type' => 'class', 'context_id' => $classOfGrade[$g], 'session_date' => $date, 'title' => 'Sunday class']);
