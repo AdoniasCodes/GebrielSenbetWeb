@@ -20,7 +20,10 @@ Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 ## Next up
 
 1. Eyoel: try QR attendance once with two real phones on the live site.
-2. App plan waits for Eyoel's comments. No app code until they say start.
+2. App, step 1 of the plan: Eyoel picks a student home screen (A, B or C) in
+   `/Users/eyoel/vibecoding/guides/gebriel-app-home-screens.html`. One screen at a time. No app
+   code yet; the sign-in also waits for the answer on whether students have email.
+   Attendance is worded differently in Amharic on the student and teacher pages: agree on one word.
 3. Remaining server steps are in the private guide (workspace `guides/`).
 
 ## Left to build
