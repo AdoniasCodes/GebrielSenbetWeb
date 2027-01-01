@@ -115,6 +115,7 @@ function attendance_people(\PDO $pdo, string $type, int $contextId): array {
              FROM student_class_assignments sca
              JOIN students s ON s.id = sca.student_id AND s.is_archived = 0
             WHERE sca.class_id = ? AND sca.is_archived = 0 AND s.person_id IS NOT NULL
+              AND (sca.ended_at IS NULL OR sca.ended_at >= CURDATE())
             ORDER BY s.first_name, s.last_name'
         : 'SELECT DISTINCT s.person_id, s.first_name, s.last_name
              FROM department_memberships dm

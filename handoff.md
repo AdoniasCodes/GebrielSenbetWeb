@@ -14,14 +14,14 @@ Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 - **QR attendance:** teacher portal > Attendance > "Take attendance with QR". The code changes
   every 30 seconds. Students scan with the phone camera, which opens `/checkin.php`; signing
   in first is fine. "Finish" marks everyone else absent. A mark a teacher made is never replaced.
-- Checks: `scripts/test_behaviour.py` 59/59 on MySQL 9.6 and MariaDB 10.11.20; page sweep clean;
+- Checks: `scripts/test_behaviour.py` 60/60 on MySQL 9.6 and MariaDB 10.11.20; page sweep clean;
   every file parses on PHP 8.1.34.
 
 ## Next up
 
 1. Eyoel: try QR attendance once with two real phones on the live site.
 2. App plan waits for Eyoel's comments. No app code until they say start.
-3. Database password change (steps in the private guide), then remove built-in values from config.
+3. Remaining server steps are in the private guide (workspace `guides/`).
 
 ## Left to build
 
@@ -37,6 +37,7 @@ Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 - Calendar: Meskel and Timket follow the Ethiopian date, so the year after a leap year they
   land one day after the public holiday.
 - QR attendance needs a phone whose camera reads QR codes, and internet. Others are marked by hand.
+- If a teacher closes the QR screen without Finish or Save, people who did not scan get no mark that day.
 - Payments keep one running total: no receipts or payment history.
 - No email reset for a forgotten password; the office resets it in admin > People.
 - Tailwind loads from a CDN.

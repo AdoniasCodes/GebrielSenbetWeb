@@ -238,6 +238,11 @@ def _():
     f=T('POST',Q,{'type':'class','id':k,'action':'finish'})[1]; assert not f['open'] and f['code'] is None
     assert marks(k)==['absent','late','present'],marks(k)
     o=T('POST',Q,{'type':'class','id':k,'action':'open'})[1]; return C(es[2],'pw123456')('POST',K,{'code':o['code']})[1]['result']=='present'
+@t('QR: a student who left the class is not listed, cannot scan and is not marked absent')
+def _():
+    T,k,es=qr_class(); q(f"update student_class_assignments a join students s on s.id=a.student_id join users u on u.id=s.user_id set a.ended_at='2026-02-01' where a.class_id={k} and u.email='{es[0]}'")
+    d=T('POST',Q,{'type':'class','id':k,'action':'open'})[1]; x=C(es[0],'pw123456')('POST',K,{'code':d['code']})[1]['result']; T('POST',Q,{'type':'class','id':k,'action':'finish'})
+    return x=='not_enrolled' and d['total']==2 and marks(k)==['absent','absent'] and len(T('GET',f'/api/teacher/attendance/?class_id={k}&date={D()}')[1]['roster'])==2
 @t('QR: a scan before signing in is finished after signing in')
 def _():
     T,k,es=qr_class(); d=T('POST',Q,{'type':'class','id':k,'action':'open'})[1]; c=C(); a=c('POST',K,{'code':d['code']}); assert a[0]==401 and a[1]['result']=='sign_in',a

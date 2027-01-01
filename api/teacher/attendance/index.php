@@ -24,7 +24,7 @@ if ($method === 'GET') {
         "SELECT s.id AS student_id, s.person_id, s.first_name, s.last_name
          FROM student_class_assignments sca
          JOIN students s ON s.id=sca.student_id AND s.is_archived=0
-         WHERE sca.class_id=? AND sca.is_archived=0
+         WHERE sca.class_id=? AND sca.is_archived=0 AND (sca.ended_at IS NULL OR sca.ended_at >= CURDATE())
          GROUP BY s.id ORDER BY s.first_name, s.last_name");
     $st->execute([$classId]);
     $roster = array_map(function ($r) use ($existing, $missing) {
