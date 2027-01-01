@@ -41,7 +41,6 @@ Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 - Payments keep one running total: no receipts or payment history.
 - No email reset for a forgotten password; the office resets it in admin > People.
 - Tailwind loads from a CDN.
-- The FTP GitHub Action fails on every push. Deploys are manual, so it has no effect.
 - `tiktok_latest` needs links pasted in admin > Videos.
 
 ## Open questions for Eyoel
