@@ -212,6 +212,12 @@ def _():
 def _():
     H='/api/admin/holidays/index.php'; ids=lambda:{h['id']:h['rule'] for h in A('GET',H)[1]['data']}; i=next(k for k,r in ids().items() if r=='rikbe_kahnat')
     A('DELETE',H,{'id':i}); gone=i not in ids(); A('PUT',H,{'id':i,'restore':1}); return gone and ids().get(i)=='rikbe_kahnat'
+@t('13 grades, a new one shows on the home page, one with classes cannot be archived')
+def _():
+    L='/api/admin/levels/'; tr=q1("select id from education_tracks where name='Sunday School Curriculum' and is_archived=0"); n=int(q1(f"select count(*) from class_levels where track_id={tr} and is_archived=0"))
+    i=A('POST',L,{'track_id':int(tr),'name':'Extra '+U,'sort_order':13})[1]['id']; on=f'Extra {U}' in C()('GET','/',raw=True)[1]
+    gone=A('DELETE',L,{'id':i})[0]==200 and f'Extra {U}' not in C()('GET','/',raw=True)[1]
+    return n==13 and on and gone and A('DELETE',L,{'id':int(q1('select level_id from classes where is_archived=0 limit 1'))})[0]==409
 @t('a weekly event shows on every week of the calendar month')
 def _():
     s=D()-datetime.timedelta(days=70); e=A('POST','/api/admin/events/',{'title':'Wk '+U,'start_datetime':f'{s} 09:00:00','end_datetime':f'{s} 10:00:00','is_recurring':1,'recurrence':{'freq':'weekly','interval_num':1}}); assert e[0] in(200,201),e

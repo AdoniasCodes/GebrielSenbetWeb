@@ -80,6 +80,9 @@ if ($method === 'DELETE') {
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $id = (int)($input['id'] ?? 0);
     if ($id <= 0) { Response::error('id is required', 422); }
+    $used = $pdo->prepare('SELECT COUNT(*) FROM classes WHERE level_id = ? AND is_archived = 0');
+    $used->execute([$id]);
+    if ($used->fetchColumn() > 0) { Response::error('This grade still has classes. Archive its classes first. / ይህ የክፍል ደረጃ ክፍሎች አሉት። በመጀመሪያ ክፍሎቹን ወደ ማኅደር ያስገቡ።', 409); }
     $stmt = $pdo->prepare('UPDATE class_levels SET is_archived = 1, archived_at = NOW() WHERE id = ? AND is_archived = 0');
     $stmt->execute([$id]);
     if ($stmt->rowCount() === 0) { Response::error('Level not found or already archived', 404); }

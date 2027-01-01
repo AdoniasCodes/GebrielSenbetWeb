@@ -9,6 +9,20 @@ $config = app_config();
 Csrf::ensureSession($config['app']['session_name']);
 $role = $_SESSION['role_name'] ?? null;
 
+// Grades shown under Programs come from admin > Class Levels.
+$grades = ['children' => [], 'youth' => []];
+try {
+    $gradeRows = (new \App\Database($config['db']))->pdo()->query("SELECT l.name, COALESCE(l.name_am, l.name) AS name_am, l.sort_order
+        FROM class_levels l JOIN education_tracks t ON t.id = l.track_id
+       WHERE t.name = 'Sunday School Curriculum' AND t.is_archived = 0 AND l.is_archived = 0 ORDER BY l.sort_order, l.id");
+    foreach ($gradeRows as $g) $grades[(int)$g['sort_order'] <= 6 ? 'children' : 'youth'][] = $g;
+} catch (\Throwable $e) {
+    error_log('landing grades: ' . $e->getMessage()); // the rest of the page does not need the database
+}
+$gradeRange = static function (array $list, string $key): string {
+    return $list ? htmlspecialchars($list[0][$key]) . (count($list) > 1 ? ' &rarr; ' . htmlspecialchars($list[count($list) - 1][$key]) : '') : '';
+};
+
 $dashboard_href = null;
 $dashboard_label_en = null;
 $dashboard_label_am = null;
@@ -623,15 +637,10 @@ $ttHandle   = $social['tiktok_handle']  ?? '';
             </div>
             <div class="p-7">
               <h3 class="font-display text-2xl text-primary mb-1" data-en="Children&rsquo;s Course" data-am="የልጆች ኮርስ">Children&rsquo;s Course</h3>
-              <p class="text-sm text-outline mb-5" data-en="Kirkos &rarr; Grade 6" data-am="ቂርቆስ &rarr; 6ኛ ክፍል">Kirkos &rarr; Grade 6</p>
+              <p class="text-sm text-outline mb-5" data-en="<?= $gradeRange($grades['children'], 'name') ?>" data-am="<?= $gradeRange($grades['children'], 'name_am') ?>"><?= $gradeRange($grades['children'], 'name') ?></p>
               <p class="text-ink-soft leading-relaxed mb-6" data-en="Foundational catechesis through stories, song, and sacred text, paced for young hearts and curious minds." data-am="በታሪኮች፣ በመዝሙር እና በቅዱስ ጽሑፍ የተመሠረተ መሠረታዊ ትምህርት፣ ለልጆች ልብ እና ለማወቅ ለሚፈልጉ አእምሮዎች።">Foundational catechesis through stories, song, and sacred text, paced for young hearts and curious minds.</p>
               <div class="flex flex-wrap gap-1.5 mb-6">
-                <?php
-                  $children_levels_en = ['Kirkos','Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6'];
-                  $children_levels_am = ['ቂርቆስ','1ኛ ክፍል','2ኛ ክፍል','3ኛ ክፍል','4ኛ ክፍል','5ኛ ክፍል','6ኛ ክፍል'];
-                  foreach ($children_levels_en as $i => $en):
-                    $am = $children_levels_am[$i];
-                ?>
+                <?php foreach ($grades['children'] as ['name' => $en, 'name_am' => $am]): ?>
                   <span class="text-xs px-2.5 py-1 rounded-full bg-surface-mid text-ink-soft border border-outline-soft/50" data-en="<?= htmlspecialchars($en) ?>" data-am="<?= htmlspecialchars($am) ?>"><?= htmlspecialchars($en) ?></span>
                 <?php endforeach; ?>
               </div>
@@ -652,15 +661,10 @@ $ttHandle   = $social['tiktok_handle']  ?? '';
             </div>
             <div class="p-7">
               <h3 class="font-display text-2xl text-primary mb-1" data-en="Youth Course" data-am="የወጣቶች ኮርስ">Youth Course</h3>
-              <p class="text-sm text-outline mb-5" data-en="Grade 7 &rarr; Grade 12" data-am="7ኛ ክፍል &rarr; 12ኛ ክፍል">Grade 7 &rarr; Grade 12</p>
-              <p class="text-ink-soft leading-relaxed mb-6" data-en="Six graded years of formation, taught in Amharic and Tigrinya, for the young people of the parish." data-am="ስድስት የክፍል ደረጃዎችን የያዘ ትምህርት፣ በአማርኛ እና በትግርኛ የሚሰጥ፣ ለቤተ ክርስቲያኒቱ ወጣቶች።">Six graded years of formation, taught in Amharic and Tigrinya, for the young people of the parish.</p>
+              <p class="text-sm text-outline mb-5" data-en="<?= $gradeRange($grades['youth'], 'name') ?>" data-am="<?= $gradeRange($grades['youth'], 'name_am') ?>"><?= $gradeRange($grades['youth'], 'name') ?></p>
+              <p class="text-ink-soft leading-relaxed mb-6" data-en="Graded years of formation, taught in Amharic and Tigrinya, for the young people of the parish." data-am="የክፍል ደረጃዎችን የያዘ ትምህርት፣ በአማርኛ እና በትግርኛ የሚሰጥ፣ ለቤተ ክርስቲያኒቱ ወጣቶች።">Graded years of formation, taught in Amharic and Tigrinya, for the young people of the parish.</p>
               <div class="flex flex-wrap gap-1.5 mb-6">
-                <?php
-                  $youth_levels_en = ['Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12'];
-                  $youth_levels_am = ['7ኛ ክፍል','8ኛ ክፍል','9ኛ ክፍል','10ኛ ክፍል','11ኛ ክፍል','12ኛ ክፍል'];
-                  foreach ($youth_levels_en as $i => $en):
-                    $am = $youth_levels_am[$i];
-                ?>
+                <?php foreach ($grades['youth'] as ['name' => $en, 'name_am' => $am]): ?>
                   <span class="text-xs px-2.5 py-1 rounded-full bg-surface-mid text-ink-soft border border-outline-soft/50" data-en="<?= htmlspecialchars($en) ?>" data-am="<?= htmlspecialchars($am) ?>"><?= htmlspecialchars($en) ?></span>
                 <?php endforeach; ?>
               </div>

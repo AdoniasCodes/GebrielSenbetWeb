@@ -9,7 +9,7 @@ SET NAMES utf8mb4;
 SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
                WHERE table_schema = DATABASE() AND table_name = 'holidays' AND column_name = 'rule') = 0,
               'ALTER TABLE holidays ADD COLUMN rule VARCHAR(20) NULL AFTER name_am, ADD COLUMN active_guard TINYINT GENERATED ALWAYS AS (IF(is_archived = 0, 1, NULL)) STORED, ADD UNIQUE KEY uq_holiday_rule (rule, active_guard)',
-              'SELECT 1');
+              'DO 0');
 PREPARE st FROM @ddl;
 EXECUTE st;
 DEALLOCATE PREPARE st;

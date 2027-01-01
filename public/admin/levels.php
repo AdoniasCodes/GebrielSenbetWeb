@@ -14,7 +14,7 @@ require __DIR__ . '/_partials/page-shell.php';
 ?>
 
 <div class="flex items-center justify-between flex-wrap gap-3">
-  <p class="text-sm text-ink-soft max-w-xl" data-en="Grades 1–11 of the diocese curriculum. Grades 7–11 also carry a Ge'ez name (ቀዳማይ … ሃምሳይ). Use “Subjects” to set which curriculum subjects each grade studies." data-am="የሀገረ ስብከቱ ሥርዓተ ትምህርት ከ1ኛ–11ኛ ክፍል። ከ7ኛ–11ኛ ክፍል የግዕዝ ስም አላቸው (ቀዳማይ … ሃምሳይ)። እያንዳንዱ ክፍል የሚማራቸውን ትምህርቶች ለማስተካከል “ትምህርቶች” ይጠቀሙ።">Grades 1–11 of the diocese curriculum. Grades 7–11 also carry a Ge'ez name. Use "Subjects" to set which curriculum subjects each grade studies.</p>
+  <p class="text-sm text-ink-soft max-w-xl" data-en="The grades of the diocese curriculum. The home page shows this same list. Use “Subjects” to set what each grade studies." data-am="የሀገረ ስብከቱ ሥርዓተ ትምህርት የክፍል ደረጃዎች። እያንዳንዱ ክፍል የሚማራቸውን ትምህርቶች ለማስተካከል “ትምህርቶች” ይጠቀሙ።">The grades of the diocese curriculum. The home page shows this same list. Use “Subjects” to set what each grade studies.</p>
   <button id="newBtn" class="btn-primary">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     <span data-en="New level" data-am="አዲስ ደረጃ">New level</span>
