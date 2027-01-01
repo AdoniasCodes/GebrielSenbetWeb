@@ -321,6 +321,10 @@ reads the lib's key names off the public feed will silently see nulls.
 2. Push to `main`, then cPanel > Git Version Control > Manage > Pull or Deploy >
    Update from Remote, then Deploy HEAD Commit.
 3. Straight after, sign in as admin > Settings > "Update database". No token needed.
+   Without an admin sign-in: cPanel > phpMyAdmin > `mekanefh_RealDb` > Import, with one .sql file
+   holding the new migrations in order. Rehearse it on a MariaDB copy first. End the file with
+   `INSERT IGNORE INTO schema_migrations (filename, checksum)` rows (sha256 of each file), or the
+   "Update database" button will run them again.
    Until this is done, pages that use a new column fail.
 
 Server-only values go in `config/config.local.php` on the host (never committed). It

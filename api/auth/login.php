@@ -76,4 +76,6 @@ Response::json([
     'message' => 'Logged in',
     'role' => $user['role_name'],
     'csrf_token' => $csrf,
+    // A QR scan made before signing in is finished on the check-in page.
+    'next' => $user['role_name'] === 'student' && ($_SESSION['checkin']['until'] ?? 0) > time() ? '/checkin.php' : null,
 ]);

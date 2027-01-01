@@ -157,6 +157,7 @@ $email = $_SESSION['user_email'] ?? '';
             <input id="attDate" type="date" class="input-sm" />
             <button id="allPresent" class="text-xs font-semibold text-olive border border-olive-soft/60 px-3 py-1.5 rounded hover:bg-olive/5" data-en="Mark all present" data-am="ሁሉንም እንደተገኙ">Mark all present</button>
           </div>
+          <button id="qrOpen" type="button" class="btn-primary w-full sm:w-auto mb-4" style="min-height:48px" data-en="Take attendance with QR" data-am="በQR መገኘት ይመዝግቡ">Take attendance with QR</button>
           <ul id="attBody" class="divide-y divide-outline-soft/20"></ul>
           <div class="mt-5 flex items-center gap-3">
             <button id="saveAtt" class="btn-primary" data-en="Save attendance" data-am="መገኘት አስቀምጥ">Save attendance</button>
@@ -182,6 +183,23 @@ $email = $_SESSION['user_email'] ?? '';
           </div>
         </div>
       </div>
+
+      <!-- QR attendance: fills the screen so a whole class can scan it -->
+      <dialog id="qrBox" aria-labelledby="qrTitle" style="border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#fff;color:#141824;">
+        <div style="min-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;text-align:center;">
+          <h2 id="qrTitle" class="font-display text-xl text-primary"></h2>
+          <p class="text-sm text-ink-soft" data-en="Students scan this code with the phone camera" data-am="ተማሪዎች ይህን ኮድ በስልካቸው ካሜራ ይቃኙ">Students scan this code with the phone camera</p>
+          <p id="qrNet" role="alert" class="text-sm text-error hidden" data-en="No internet. The code on the screen may be old." data-am="ኢንተርኔት የለም። በስክሪኑ ላይ ያለው ኮድ የቆየ ሊሆን ይችላል።">No internet. The code on the screen may be old.</p>
+          <div id="qrCode" style="width:min(86vw,52vh);aspect-ratio:1;display:grid;place-items:center;"></div>
+          <p id="qrCount" class="text-lg font-semibold" aria-live="polite"></p>
+          <p id="qrNames" class="text-sm text-ink-soft" style="max-width:640px;"></p>
+          <label class="flex items-center gap-3 text-sm" style="min-height:48px;cursor:pointer;"><input id="qrLate" type="checkbox" style="width:22px;height:22px;"><span data-en="Mark new scans as late" data-am="አዲስ የሚቃኙትን እንደ ዘገዩ ይመዝግቡ">Mark new scans as late</span></label>
+          <div style="display:flex;gap:12px;width:100%;max-width:440px;margin-top:auto;">
+            <button id="qrCancel" type="button" class="text-sm font-semibold text-ink-soft border border-outline-soft rounded px-4" style="min-height:52px;" data-en="Cancel" data-am="ይሰርዙ">Cancel</button>
+            <button id="qrFinish" type="button" class="btn-primary" style="flex:1;min-height:52px;"></button>
+          </div>
+        </div>
+      </dialog>
 
       <!-- Tasks tab -->
       <div id="dTabTasks" class="p-6 hidden">
@@ -693,6 +711,73 @@ $email = $_SESSION['user_email'] ?? '';
       if(SEL.type==='dept') loadDeptAttendance(); else loadClassSummary();
     }catch(e){ msg.className='text-sm text-error'; msg.textContent=e.message; }
   });
+
+  // ---------- QR attendance ----------
+  var QR=null, qrTimer=0, qrLock=null; // QR = {type,id} while the code is on screen
+  function qrScript(){
+    return window.qrcode ? Promise.resolve() : new Promise(function(ok,no){
+      var s=document.createElement('script'); s.src='/assets/js/qrcode.js'; s.onload=ok;
+      s.onerror=function(){ s.remove(); no(new Error(t('No internet. Turn it on and try again.','ኢንተርኔት የለም። ያብሩትና እንደገና ይሞክሩ።'))); };
+      document.head.appendChild(s);
+    });
+  }
+  function qrClassTitle(){
+    var c=LEGACY_CLASSES.find(function(x){return Number(x.class_id)===CURRENT.class_id;});
+    return c?classCardLabel(c).lvl+' · '+c.class_name:CURRENT.label;
+  }
+  function qrCall(action){
+    return action ? api('/api/teacher/attendance/qr.php',{method:'POST',body:JSON.stringify({type:QR.type,id:QR.id,action:action})})
+                  : api('/api/teacher/attendance/qr.php?type='+QR.type+'&id='+QR.id);
+  }
+  function qrRender(d){
+    if(!QR||!d.open) return;
+    var box=document.getElementById('qrCode');
+    if(box.dataset.code!==d.code){
+      var q=qrcode(0,'M'); q.addData(location.origin+'/checkin.php?c='+d.code); q.make();
+      box.innerHTML=q.createSvgTag({scalable:true,margin:8}); box.dataset.code=d.code;
+      var svg=box.firstElementChild; svg.style.cssText='width:100%;height:100%;'; svg.setAttribute('aria-hidden','true');
+    }
+    document.getElementById('qrLate').checked=d.status==='late';
+    document.getElementById('qrCount').textContent=isAm()?('የተመዘገቡ: ከ'+d.total+' ውስጥ '+d.marked.length):('Recorded: '+d.marked.length+' of '+d.total);
+    document.getElementById('qrNames').textContent=d.marked.length?d.marked.slice(0,8).map(function(m){return m.name;}).join(' · ')+(d.marked.length>8?' …':''):t('Nobody has scanned yet.','እስካሁን ማንም አልቃኘም።');
+    var left=d.total-d.marked.length;
+    document.getElementById('qrFinish').textContent=left?(isAm()?'ያጠናቅቁ ('+left+' ቀሪ)':'Finish ('+left+' absent)'):t('Finish','ያጠናቅቁ');
+  }
+  async function qrPoll(){
+    clearTimeout(qrTimer);
+    if(!QR) return;
+    try{ qrRender(await qrCall()); document.getElementById('qrNet').classList.add('hidden'); }
+    catch(e){ document.getElementById('qrNet').classList.remove('hidden'); }
+    clearTimeout(qrTimer);
+    if(QR) qrTimer=setTimeout(qrPoll,4000);
+  }
+  document.getElementById('qrOpen').addEventListener('click', async function(){
+    var b=this; b.disabled=true;
+    QR=SEL.type==='dept'?{type:'department',id:Number(SEL.dept.id)}:{type:'class',id:CURRENT.class_id};
+    try{
+      await qrScript();
+      var d=await qrCall('open');
+      document.getElementById('attDate').value=todayStr();
+      document.getElementById('qrTitle').textContent=SEL.type==='dept'?deptLabel(SEL.dept):qrClassTitle();
+      document.getElementById('qrBox').showModal();
+      qrRender(d); qrTimer=setTimeout(qrPoll,4000);
+      if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){ qrLock=l; }).catch(function(){});
+    }catch(e){ QR=null; gs.alert(e.message); }
+    b.disabled=false;
+  });
+  document.getElementById('qrLate').addEventListener('change', async function(){
+    try{ qrRender(await qrCall(this.checked?'late':'present')); }catch(e){ this.checked=!this.checked; gs.alert(e.message); }
+  });
+  async function qrClose(action){
+    try{ await qrCall(action); }catch(e){ gs.alert(e.message); return; }
+    QR=null; clearTimeout(qrTimer);
+    if(qrLock){ qrLock.release(); qrLock=null; }
+    document.getElementById('qrBox').close();
+    if(SEL.type==='dept') loadDeptAttendance(); else loadClassAttendance();
+  }
+  document.getElementById('qrFinish').addEventListener('click', function(){ qrClose('finish'); });
+  document.getElementById('qrCancel').addEventListener('click', function(){ qrClose('cancel'); });
+  document.getElementById('qrBox').addEventListener('cancel', function(e){ e.preventDefault(); qrClose('cancel'); }); // phone back button and Esc
 
   // ---------- Tasks tab ----------
   async function loadTasks(){

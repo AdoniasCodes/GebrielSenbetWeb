@@ -11,3 +11,4 @@
 - Keep the API usable by an app: the Telegram mini app and mobile app come next (Adonias, 2026-12-30).
 - Church dates come only from `api/church_calendar_lib.php` (a `rule` on the holidays row). Never type a feast's date by hand.
 - School email: contact@mekaneselamss.com.
+- 13 grades (Kirkos + 1 to 12), managed in admin > Class Levels. Keep lists like this in the database, not in the page (Adonias, 2027-01-01).

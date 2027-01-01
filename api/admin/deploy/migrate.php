@@ -79,6 +79,7 @@ function _migration_artifact_present(\PDO $pdo, string $filename): ?bool {
         '033_active_uniques_and_notice_expiry.sql' => "SELECT 1 FROM app_settings WHERE setting_key='migration_033_applied' LIMIT 1",
         '034_church_calendar.sql'          => "SELECT 1 FROM app_settings WHERE setting_key='migration_034_applied' LIMIT 1",
         '035_thirteen_grades.sql'         => "SELECT 1 FROM app_settings WHERE setting_key='migration_035_applied' LIMIT 1",
+        '036_qr_attendance.sql'           => "SELECT 1 FROM app_settings WHERE setting_key='migration_036_applied' LIMIT 1",
     ];
     if (!isset($checks[$filename])) return null;
     try {

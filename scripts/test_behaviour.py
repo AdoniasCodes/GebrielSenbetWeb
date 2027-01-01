@@ -218,6 +218,45 @@ def _():
     i=A('POST',L,{'track_id':int(tr),'name':'Extra '+U,'sort_order':13})[1]['id']; on=f'Extra {U}' in C()('GET','/',raw=True)[1]
     gone=A('DELETE',L,{'id':i})[0]==200 and f'Extra {U}' not in C()('GET','/',raw=True)[1]
     return n==13 and on and gone and A('DELETE',L,{'id':int(q1('select level_id from classes where is_archived=0 limit 1'))})[0]==409
+Q='/api/teacher/attendance/qr.php'; K='/api/checkin/'
+def qr_class():
+    """A fresh class with its own teacher and three students who can sign in."""
+    tu,te=mk('teacher'); T=C(te,'pw123456'); tid=q1(f"select id from teachers where user_id={tu}")
+    k=int(A('POST','/api/admin/classes/',{'level_id':int(LV),'name':'QR '+uuid.uuid4().hex[:6],'academic_year':'2019'})[1]['id'])
+    q(f"insert into teacher_subject_assignments (teacher_id,class_id,subject_id,start_date) select {tid},{k},min(id),'2026-01-01' from subjects where is_archived=0")
+    es=[]
+    for _ in range(3):
+        u,e=mk('student'); q(f"insert into student_class_assignments (student_id,class_id,assigned_at) select s.id,{k},'2026-01-01' from students s where s.user_id={u}"); es.append(e)
+    return T,k,es
+def marks(k): return sorted(x[0] for x in q(f"select r.status from attendance_records r join attendance_sessions s on s.id=r.session_id where s.context_type='class' and s.context_id={k} and s.is_archived=0"))
+@t('QR: scan marks present, twice is once, late is late, finish marks the rest absent')
+def _():
+    T,k,es=qr_class(); d=T('POST',Q,{'type':'class','id':k,'action':'open'})[1]; c=C(es[0],'pw123456')
+    a=c('POST',K,{'code':d['code']}); b=c('POST',K,{'code':d['code']}); assert (a[0],a[1]['result'],a[1]['new'],b[1]['new'])==(200,'present',True,False),(a,b)
+    miss=sorted(x['status'] for x in T('GET',f'/api/teacher/attendance/?class_id={k}&date={D()}')[1]['roster']); assert miss==['absent','absent','present'],miss
+    l=T('POST',Q,{'type':'class','id':k,'action':'late'})[1]; assert C(es[1],'pw123456')('POST',K,{'code':l['code']})[1]['result']=='late'
+    f=T('POST',Q,{'type':'class','id':k,'action':'finish'})[1]; assert not f['open'] and f['code'] is None
+    assert marks(k)==['absent','late','present'],marks(k)
+    o=T('POST',Q,{'type':'class','id':k,'action':'open'})[1]; return C(es[2],'pw123456')('POST',K,{'code':o['code']})[1]['result']=='present'
+@t('QR: a scan before signing in is finished after signing in')
+def _():
+    T,k,es=qr_class(); d=T('POST',Q,{'type':'class','id':k,'action':'open'})[1]; c=C(); a=c('POST',K,{'code':d['code']}); assert a[0]==401 and a[1]['result']=='sign_in',a
+    r=c('POST','/api/auth/login.php',{'email':es[0],'password':'pw123456'})[1]; c.t=r['csrf_token']; assert r['next']=='/checkin.php'
+    return c('POST',K,{})[1]['result']=='present' and c('POST',K,{})[0]==410
+@t('QR: old, made-up, closed and wrong-class codes, wrong roles and no CSRF are refused')
+def _():
+    import hashlib,hmac
+    T,k,es=qr_class(); d=T('POST',Q,{'type':'class','id':k,'action':'open'})[1]; i=d['code'].split('.')[0]; sec=q1(f'select qr_secret from attendance_sessions where id={i}')
+    old=i+'.'+hmac.new(sec.encode(),f'{i}|{int(time.time())//30-5}'.encode(),hashlib.sha256).hexdigest()[:20]; c=C(es[0],'pw123456')
+    r=[c('POST',K,{'code':x})[0] for x in (old,i+'.'+'0'*20,'junk')]; out=C(*WHO['student'])('POST',K,{'code':d['code']}); par=C(*WHO['parent'])('POST',K,{'code':d['code']})
+    n=C(es[0],'pw123456'); n.t='x'; csrf=n('POST',K,{'code':d['code']})[0]; other=C('teacher2@demo.gebriel','demo1234')('GET',f'{Q}?type=class&id={k}')[0]; stu=c('GET',f'{Q}?type=class&id={k}')[0]
+    T('POST',Q,{'type':'class','id':k,'action':'cancel'}); shut=c('POST',K,{'code':d['code']})[0]; assert marks(k)==[]
+    got=(r,out[1]['result'],par[1]['result'],csrf,other,stu,shut); print('   ',got); return got==([410]*3,'not_enrolled','not_student',403,403,403,410)
+@t('QR: the mark a teacher made stays after a scan and after finish')
+def _():
+    T,k,es=qr_class(); p=int(q1(f"select s.person_id from students s join users u on u.id=s.user_id where u.email='{es[0]}'"))
+    T('POST','/api/teacher/attendance/',{'class_id':k,'date':str(D()),'records':[{'person_id':p,'status':'excused'}]}); d=T('POST',Q,{'type':'class','id':k,'action':'open'})[1]
+    a=C(es[0],'pw123456')('POST',K,{'code':d['code']})[1]; T('POST',Q,{'type':'class','id':k,'action':'finish'}); return a['result']=='excused' and not a['new'] and marks(k)==['absent','absent','excused']
 @t('a weekly event shows on every week of the calendar month')
 def _():
     s=D()-datetime.timedelta(days=70); e=A('POST','/api/admin/events/',{'title':'Wk '+U,'start_datetime':f'{s} 09:00:00','end_datetime':f'{s} 10:00:00','is_recurring':1,'recurrence':{'freq':'weekly','interval_num':1}}); assert e[0] in(200,201),e

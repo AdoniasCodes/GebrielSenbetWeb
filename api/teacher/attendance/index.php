@@ -19,12 +19,7 @@ if ($method === 'GET') {
     teacher_assert_class($classId);
 
     $sessionId = attendance_find_session($pdo, 'class', $classId, $date);
-    $existing = [];
-    if ($sessionId) {
-        $r = $pdo->prepare("SELECT person_id, status FROM attendance_records WHERE session_id=?");
-        $r->execute([$sessionId]);
-        foreach ($r->fetchAll() as $row) $existing[(int)$row['person_id']] = $row['status'];
-    }
+    [$existing, $missing] = attendance_marks($pdo, $sessionId);
     $st = $pdo->prepare(
         "SELECT s.id AS student_id, s.person_id, s.first_name, s.last_name
          FROM student_class_assignments sca
@@ -32,9 +27,9 @@ if ($method === 'GET') {
          WHERE sca.class_id=? AND sca.is_archived=0
          GROUP BY s.id ORDER BY s.first_name, s.last_name");
     $st->execute([$classId]);
-    $roster = array_map(function ($r) use ($existing) {
+    $roster = array_map(function ($r) use ($existing, $missing) {
         $pid = $r['person_id'] !== null ? (int)$r['person_id'] : null;
-        $r['status'] = ($pid && isset($existing[$pid])) ? $existing[$pid] : 'present';
+        $r['status'] = ($pid && isset($existing[$pid])) ? $existing[$pid] : $missing;
         return $r;
     }, $st->fetchAll());
     Response::json(['session_id' => $sessionId, 'date' => $date, 'roster' => $roster]);
@@ -52,12 +47,7 @@ if ($method === 'POST') {
 
     // Only people actually enrolled in this class may be marked, attendance
     // feeds the serving-eligibility engine, so reject smuggled person_ids.
-    $al = $pdo->prepare("SELECT DISTINCT s.person_id
-                         FROM student_class_assignments sca
-                         JOIN students s ON s.id=sca.student_id AND s.is_archived=0
-                         WHERE sca.class_id=? AND sca.is_archived=0 AND s.person_id IS NOT NULL");
-    $al->execute([$classId]);
-    $allowed = array_flip(array_map('intval', $al->fetchAll(\PDO::FETCH_COLUMN)));
+    $allowed = attendance_people($pdo, 'class', $classId);
 
     $valid = [];
     foreach ($records as $rec) {

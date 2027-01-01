@@ -1,41 +1,42 @@
 # Handoff: GebrielSenbetWeb
 
-**Last updated:** 2026-12-30 (audit repairs and church calendar done; waiting for deploy + database update)
+**Last updated:** 2027-01-01 (site deployed and live database updated; QR attendance built)
 
 Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 
 ## Current state
 
-- Full audit done on 2026-12-30. Accounts, grades, payments, attendance, terms, departments,
-  events and notices were repaired. Admin pages now work on a phone.
-- **Church calendar built.** `/calendar.php` shows feasts, fasts, day names and school events;
-  a "today" strip sits on the home page and in every portal. Feasts carry a rule, so dates
-  work themselves out each year. Admins still choose who serves in admin > Holidays.
-- Checks on the final code: `scripts/test_behaviour.py` 54/54 on MySQL 9.6 and MariaDB
-  10.11.20; 38 pages load clean on desktop and phone; every file parses on PHP 8.1.34.
-- Migrations 033 and 034 were rehearsed on MariaDB with data at 032.
-- **Not on the live site yet.** Live has 001-032 (its notices already carry the 032
-  fields). 033 and 034 are new and must run straight after the deploy.
+- **Live site is up to date** (deployed 2027-01-01): audit repairs, church calendar, 13 grades,
+  QR attendance. Live database has 001-036. A full backup from that morning sits in the
+  cPanel home folder.
+- **13 grades** (Kirkos + 1 to 12). The home page reads them from admin > Class Levels, so
+  adding or archiving a grade there changes the home page. A grade with classes is protected.
+- **QR attendance:** teacher portal > Attendance > "Take attendance with QR". The code changes
+  every 30 seconds. Students scan with the phone camera, which opens `/checkin.php`; signing
+  in first is fine. "Finish" marks everyone else absent. A mark a teacher made is never replaced.
+- Checks: `scripts/test_behaviour.py` 59/59 on MySQL 9.6 and MariaDB 10.11.20; page sweep clean;
+  every file parses on PHP 8.1.34.
 
 ## Next up
 
-1. Eyoel: back up, deploy, then admin > Settings > "Update database" (steps in
-   `instructions.md`). Expect "(+2)": 033 and 034.
-2. Smoke test live: sign in as each role, open the public notices, save one payment.
+1. Eyoel: try QR attendance once with two real phones on the live site.
+2. App plan waits for Eyoel's comments. No app code until they say start.
+3. Database password change (steps in the private guide), then remove built-in values from config.
 
 ## Left to build
 
 - **Phase 4:** registration redesign (capacity, duplicates, name matching; 026 laid the columns).
 - **Phase 5:** department-head workspace. **Phase 6:** promotion to next grade, year rollover,
   automatic billing. **Phase 7:** remaining QA and SEO. **Phase 8:** choir, communion, finance.
-- **Apps phase (asked for 2026-12-30), in this order:** QR attendance (next), offline library,
+- **Apps phase (asked for 2026-12-30), in this order:** offline library (next),
   Telegram mini app, mobile app. Mesaria tools (Ethiopian dates, image to PDF, documents)
   go in along the way.
 
 ## Known limits
 
 - Calendar: Meskel and Timket follow the Ethiopian date, so the year after a leap year they
-  land one day after the public holiday. A priest should check the list of feasts once.
+  land one day after the public holiday.
+- QR attendance needs a phone whose camera reads QR codes, and internet. Others are marked by hand.
 - Payments keep one running total: no receipts or payment history.
 - No email reset for a forgotten password; the office resets it in admin > People.
 - Tailwind loads from a CDN.
@@ -44,14 +45,13 @@ Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 
 ## Open questions for Eyoel
 
-- The database has 11 grades but the landing page advertises 13. Which is right?
-  Eyoel is asking the school; leave both until then.
 - Blueprint Q4 (capacity counts accepted only) and Q5 (pass mark per grade, department can
   override): going with these defaults unless told otherwise.
 
 ## Key locations
 
-- Accounts: `api/person_accounts_lib.php`. Attendance: `api/attendance_lib.php`. Grades:
+- Accounts: `api/person_accounts_lib.php`. Attendance: `api/attendance_lib.php`; QR:
+  `api/teacher/attendance/qr.php`, `api/checkin/index.php`. Grades:
   `api/grades_lib.php`. Events: `api/events_lib.php`. Feasts and fasts:
   `api/church_calendar_lib.php`, drawn by `public/assets/js/church-calendar.js`. Session checks: `src/Session.php`.
 - Admin layout and phone menu: `public/admin/_partials/`. Error box and password change:

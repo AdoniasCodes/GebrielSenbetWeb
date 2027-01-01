@@ -103,3 +103,62 @@ function attendance_class_summary(\PDO $pdo, int $classId, int $termId): array {
     }
     return $out;
 }
+
+/**
+ * Students who may be marked in this class or department: person_id => name.
+ * Attendance feeds the serving-eligibility engine, so nobody else is accepted.
+ * @return array<int,string>
+ */
+function attendance_people(\PDO $pdo, string $type, int $contextId): array {
+    $sql = $type === 'class'
+        ? 'SELECT DISTINCT s.person_id, s.first_name, s.last_name
+             FROM student_class_assignments sca
+             JOIN students s ON s.id = sca.student_id AND s.is_archived = 0
+            WHERE sca.class_id = ? AND sca.is_archived = 0 AND s.person_id IS NOT NULL
+            ORDER BY s.first_name, s.last_name'
+        : 'SELECT DISTINCT s.person_id, s.first_name, s.last_name
+             FROM department_memberships dm
+             JOIN students s ON s.person_id = dm.person_id AND s.is_archived = 0
+            WHERE dm.department_id = ? AND dm.is_archived = 0
+              AND (dm.ended_at IS NULL OR dm.ended_at >= CURDATE())
+            ORDER BY s.first_name, s.last_name';
+    $st = $pdo->prepare($sql);
+    $st->execute([$contextId]);
+    $out = [];
+    foreach ($st->fetchAll() as $r) $out[(int)$r['person_id']] = trim($r['first_name'] . ' ' . $r['last_name']);
+    return $out;
+}
+
+/**
+ * Saved marks for a session, and what to show for someone with no mark yet. Once
+ * a QR code was used, no mark means they did not scan, so they are not "present".
+ * @return array{0:array<int,string>,1:string} [person_id => status, status when missing]
+ */
+function attendance_marks(\PDO $pdo, ?int $sessionId): array {
+    if (!$sessionId) return [[], 'present'];
+    $st = $pdo->prepare('SELECT person_id, status FROM attendance_records WHERE session_id = ?');
+    $st->execute([$sessionId]);
+    $marks = array_map('strval', $st->fetchAll(\PDO::FETCH_KEY_PAIR));
+    $qr = $pdo->prepare('SELECT qr_secret IS NOT NULL FROM attendance_sessions WHERE id = ?');
+    $qr->execute([$sessionId]);
+    return [$marks, $qr->fetchColumn() ? 'absent' : 'present'];
+}
+
+/** The code on the teacher's screen. It changes every 30 seconds, so a forwarded photo soon stops working. */
+function attendance_qr_code(int $sessionId, string $secret, int $stepsAgo = 0): string {
+    $step = intdiv(time(), 30) - $stepsAgo;
+    return $sessionId . '.' . substr(hash_hmac('sha256', $sessionId . '|' . $step, $secret), 0, 20);
+}
+
+/** The session a scanned code belongs to, or null if the code is wrong or older than about a minute. */
+function attendance_qr_verify(\PDO $pdo, string $code): ?int {
+    if (!preg_match('/^(\d{1,10})\.[0-9a-f]{20}$/', $code, $m)) return null;
+    $st = $pdo->prepare('SELECT qr_secret FROM attendance_sessions WHERE id = ? AND is_archived = 0');
+    $st->execute([(int)$m[1]]);
+    $secret = (string)$st->fetchColumn();
+    if ($secret === '') return null;
+    foreach ([0, 1, 2] as $ago) {
+        if (hash_equals(attendance_qr_code((int)$m[1], $secret, $ago), $code)) return (int)$m[1];
+    }
+    return null;
+}

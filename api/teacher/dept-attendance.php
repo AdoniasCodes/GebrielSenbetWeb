@@ -34,15 +34,10 @@ if ($method === 'GET') {
     teacher_assert_department($deptId);
 
     $sessionId = attendance_find_session($pdo, 'department', $deptId, $date);
-    $existing = [];
-    if ($sessionId) {
-        $r = $pdo->prepare('SELECT person_id, status FROM attendance_records WHERE session_id=?');
-        $r->execute([$sessionId]);
-        foreach ($r->fetchAll() as $row) $existing[(int)$row['person_id']] = $row['status'];
-    }
-    $roster = array_map(function ($r) use ($existing) {
+    [$existing, $missing] = attendance_marks($pdo, $sessionId);
+    $roster = array_map(function ($r) use ($existing, $missing) {
         $pid = (int)$r['person_id'];
-        $r['status'] = $existing[$pid] ?? 'present';
+        $r['status'] = $existing[$pid] ?? $missing;
         return $r;
     }, tda_roster($pdo, $deptId));
 
@@ -69,15 +64,7 @@ if ($method === 'POST') {
 
     // Only people who are actual (student) members of this department may be
     // marked, reject smuggled person_ids, same discipline as class attendance.
-    $al = $pdo->prepare(
-        'SELECT DISTINCT s.person_id
-         FROM department_memberships dm
-         JOIN students s ON s.person_id = dm.person_id AND s.is_archived = 0
-         WHERE dm.department_id=? AND dm.is_archived=0
-           AND (dm.ended_at IS NULL OR dm.ended_at >= CURDATE())'
-    );
-    $al->execute([$deptId]);
-    $allowed = array_flip(array_map('intval', $al->fetchAll(\PDO::FETCH_COLUMN)));
+    $allowed = attendance_people($pdo, 'department', $deptId);
 
     $valid = [];
     foreach ($records as $rec) {
