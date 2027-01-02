@@ -25,15 +25,13 @@ Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 
 Eyoel, 2027-01-02, going to sleep: "you have the right to pick the best decisions and give me the
 most complete version that you can possibly give me until tomorrow morning". He approved the
-drawings ("really good designs keep using these designs from now on"), gave the go to use his
-signed-in Chrome for cPanel, and will only say **"continue with the app development"**. So: start
+drawings ("really good designs keep using these designs from now on") and will only say **"continue with the app development"**. So: start
 at the first unticked step, decide, build, test, commit, tick it here, go on. Screens no longer
 wait for an OK. Do not stop to ask; write open questions in the morning page.
 
 **Still his to do, never done for him:** typing passwords (database password, sign-ins), creating
-accounts (Telegram bot, Google Play), publishing in a store, archiving the 4 live test accounts
-(asked, not answered; he needs them for the QR trial), deleting live data, the admin Reset tool.
-No test rows on the live database: test locally.
+accounts (Telegram bot, Google Play), publishing in a store, account clean-up, deleting live data, the admin Reset tool. Details and browser notes:
+`/Users/eyoel/vibecoding/guides/gebriel-audit-notes.md` (private). No test rows on the live database: test locally.
 
 **Decisions already made**
 - App code: new folder `/Users/eyoel/vibecoding/GebrielSenbetApp`, its own git, local only. Not in
@@ -50,30 +48,40 @@ No test rows on the live database: test locally.
   Key requests skip CSRF because no cookie is used; cookie requests keep it. A password change,
   archive or role change must act on keys as it does on sessions. Rate limits stay.
 - The app calls the live API over https; for tests the address is a build setting.
+- Cross-origin: the APK uses Capacitor's native HTTP (CapacitorHttp), so the API needs no CORS
+  headers. Local browser tests go through a Vite proxy. Never a wildcard origin.
+- A request with a key must not start a saved PHP session or send a cookie: one call, no file left.
 - Same web build is also served at `/app/` on the site (no link to it, noindex) for iPhone and
   later Telegram. Any new host in the CSP must be needed and exact.
 
-**Steps** (each: both languages, 360 px screenshots, loading/empty/error/offline states, checks green)
-- [ ] 1. API: keys, sign out one phone or all, private library files, student and teacher reads the
-      app needs. Add checks to `scripts/test_behaviour.py`, run on MySQL and MariaDB.
-- [ ] 2. App shell: sign-in, who-is-it, language, bottom bar, saved copy of the last data offline.
-- [ ] 3. Student: Home B, classes and class page (tasks, grades, attendance), scan, notices,
-      church calendar, payments, account and password.
-- [ ] 4. Library: download, list of saved books, read PDF with no internet.
-- [ ] 5. Teacher: classes, student list, attendance (show code, mark by hand, offline then send),
+**Steps** (each: both languages, 360 px screenshots, loading/empty/error/offline states, checks
+green, commit, tick here, update the morning page)
+- [ ] 1. API: keys, sign out one phone or all. Checks in `scripts/test_behaviour.py`, run on MySQL
+      and MariaDB. Then start the morning page
+      `/Users/eyoel/vibecoding/guides/gebriel-app-morning.html`: what works, how to put it on a
+      phone, what was not tested, what he must do, at most 3 questions.
+- [ ] 2. Thin slice: sign-in, who-is-it, language, bottom bar, student Home B, and an APK that runs
+      on the emulator (`mesaria29`, `mesaria35`). Copy every good APK to
+      `GebrielSenbetApp/releases/`. No public link.
+- [ ] 3. Student: class page (tasks, grades, attendance), scan, notices, church calendar,
+      payments, account and password, last data kept for offline.
+- [ ] 4. Library: private file links, download, saved books, read PDF with no internet.
+- [ ] 5. Teacher: classes, student list, attendance (show code, by hand, offline then send),
       grades, tasks, files, notices, events. Department heads get their department.
 - [ ] 6. Student QR card in the app, printed cards in admin, teacher scans cards.
 - [ ] 7. Parent: children, grades, attendance, payments, notices.
 - [ ] 8. Mesaria tools: date converter, photos to PDF, document tools.
 - [ ] 9. Telegram mini app: code ready and tested; the bot waits for Eyoel (step list for him).
-- [ ] 10. Android APK built, installed and tried on the emulator (`mesaria29`, `mesaria35`).
-      Copy it to `GebrielSenbetApp/releases/` for him to try. No public link yet.
-- [ ] 11. Morning page `/Users/eyoel/vibecoding/guides/gebriel-app-morning.html`: what works, how to
-      put it on a phone, what was not tested, what he must do, at most 3 questions.
 
-**Deploy:** his Chrome tab is open on cPanel > Git Version Control. Deploy step 1 early, while it is
-signed in. New migrations go in through phpMyAdmin > Import (steps in `instructions.md`). If cPanel
-has signed out, do not try to sign in: keep building, and put the deploy on the morning page.
+**Deploy rules** (`bootstrap.php` runs on every live page, so a mistake takes the whole site down)
+- First: all checks green on both databases, PHP 8.1 parse, `gemini-reviewer`, `advisor`. The code
+  must work before its migration is in. Never deploy from a dirty tree.
+- Look at the cPanel tab first. Signed in: Update from Remote, Deploy HEAD Commit, import the
+  migration (steps in `instructions.md`). Signed out: do not sign in, keep building, and put the
+  deploy on the morning page.
+- After: home, login, calendar, blog, checkin = 200; a wrong password = 401 JSON, not 500.
+- Undo: `git revert <commit>`, push, Update from Remote, Deploy HEAD Commit. Then check again.
+- Live now: 491f6dc.
 
 **Android build:** `JAVA_HOME=/opt/homebrew/opt/openjdk@21`,
 `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`; the commands are in Mesaria's
@@ -82,22 +90,7 @@ has signed out, do not try to sign in: keep building, and put the deploy on the 
 **Also waiting on Eyoel:** QR trial with two real phones; the remaining server steps in the private
 guide (workspace `guides/`); one agreed Amharic word for attendance (the drawings use ተገኝነት).
 
-## Left to build
-
-- **Phase 4:** registration redesign (capacity, duplicates, name matching; 026 laid the columns).
-- **Phase 5:** department-head workspace. **Phase 6:** promotion to next grade, year rollover,
-  automatic billing. **Phase 7:** remaining QA and SEO. **Phase 8:** choir, communion, finance.
-
-## Known limits
-
-- Calendar: Meskel and Timket follow the Ethiopian date, so the year after a leap year they
-  land one day after the public holiday.
-- QR attendance needs a phone whose camera reads QR codes, and internet. Others are marked by hand.
-- If a teacher closes the QR screen without Finish or Save, people who did not scan get no mark that day.
-- Payments keep one running total: no receipts or payment history.
-- No email reset for a forgotten password; the office resets it in admin > People.
-- Tailwind loads from a CDN.
-- `tiktok_latest` needs links pasted in admin > Videos.
+Later website phases (4 to 8) and known limits: `archive/handoff-2027-01.md`.
 
 ## Open questions for Eyoel
 
