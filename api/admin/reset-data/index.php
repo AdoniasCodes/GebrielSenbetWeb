@@ -25,7 +25,7 @@ $WIPE_TABLES = [
     'events', 'event_recurrence_rules', 'blog_posts', 'blog_attachments',
     'video_embeds', 'resources', 'audit_log', 'notification_reads', 'tasks',
     'grade_finalizations', 'eligibility_evaluations', 'registration_submissions',
-    'students', 'teachers', 'people', 'classes', 'academic_terms',
+    'students', 'teachers', 'people', 'classes', 'academic_terms', 'app_keys',
 ];
 
 function rd_count(\PDO $pdo, string $t): int {

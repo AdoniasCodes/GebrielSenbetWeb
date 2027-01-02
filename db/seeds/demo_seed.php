@@ -45,7 +45,7 @@ foreach ([
     'attendance_records','attendance_sessions','serving_assignments',
     'grades','payments','student_class_assignments','teacher_subject_assignments',
     'student_guardians','department_memberships','students','teachers','people',
-    'classes','academic_terms','grade_subjects','notifications',
+    'classes','academic_terms','grade_subjects','notifications','app_keys',
 ] as $t) { $pdo->exec("DELETE FROM `$t`"); }
 // Remove demo logins (everything except the admin role).
 $pdo->exec("DELETE FROM users WHERE role_id <> (SELECT id FROM roles WHERE name='admin')");

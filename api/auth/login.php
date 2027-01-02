@@ -51,7 +51,10 @@ if ($t['here'] >= 8 || $t['ip'] >= 60) {
 // A family can share one phone, so a phone may belong to several accounts. The
 // password decides which one; names are only shown to someone who knows it.
 $st = $pdo->prepare("SELECT u.id, u.email, u.password_hash, u.role_id, r.name AS role_name,
-                            TRIM(CONCAT(COALESCE(p.first_name, ''), ' ', COALESCE(p.last_name, ''))) AS name
+                            COALESCE(NULLIF(TRIM(CONCAT(COALESCE(p.first_name, ''), ' ', COALESCE(p.last_name, ''))), ''),
+                                     (SELECT TRIM(CONCAT(s.first_name, ' ', s.last_name)) FROM students s WHERE s.user_id = u.id LIMIT 1),
+                                     (SELECT TRIM(CONCAT(t.first_name, ' ', t.last_name)) FROM teachers t WHERE t.user_id = u.id LIMIT 1),
+                                     u.email, '') AS name
                        FROM users u
                        JOIN roles r ON r.id = u.role_id
                        LEFT JOIN people p ON p.user_id = u.id
@@ -76,6 +79,17 @@ if (count($matches) > 1) {
     Response::json(['choose' => array_map(fn($u) => ['user_id' => (int)$u['id'], 'name' => $u['name'], 'role' => $u['role_name']], $matches)]);
 }
 $user = $matches[0];
+
+if (\App\Session::$app) {
+    // Admin work stays on the website: a lost phone must not hold a long-lived admin key.
+    if ($user['role_name'] === 'admin') Response::error('Admins sign in on the website / አስተዳዳሪዎች በድረ ገጹ ይግቡ', 403);
+    Response::json([
+        'key'     => \App\Session::issueAppKey($pdo, (int)$user['id'], $user['password_hash']),
+        'user_id' => (int)$user['id'],
+        'name'    => $user['name'],
+        'role'    => $user['role_name'],
+    ]);
+}
 
 // Regenerate session ID to prevent fixation
 session_regenerate_id(true);

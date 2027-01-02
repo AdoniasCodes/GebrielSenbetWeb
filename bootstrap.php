@@ -29,6 +29,13 @@ if (!function_exists('app_config')) {
     }
 }
 
+// The phone app sends X-App-Key instead of a cookie ("none" before sign-in). Such a
+// request never starts a saved session, and any cookie that came with it is ignored.
+if (isset($_SERVER['HTTP_X_APP_KEY'])) {
+    App\Session::startApp($APP_CONFIG['db'], (string)$_SERVER['HTTP_X_APP_KEY']);
+    return;
+}
+
 // Initialize secure session
 if (session_status() !== PHP_SESSION_ACTIVE) {
     $cfg = app_config();

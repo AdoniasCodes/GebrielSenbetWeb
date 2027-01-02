@@ -31,11 +31,15 @@ def q(s):
     return [l.split('\t') for l in r.stdout.strip().split('\n') if l]
 def q1(s): r=q(s); return r[0][0] if r else None
 R=[]
+SH,SN=map(int,os.environ.get('GSB_SHARD','0/1').split('/')); NO=[-1]  # "1/4" runs every 4th check, for parallel runs on separate databases
 def t(name):
     def d(f):
+        NO[0]+=1
+        if NO[0]%SN!=SH: return
+        t0=time.time()
         try: ok=f(); msg=''
         except Exception as e: ok=False; msg=f'  [{type(e).__name__}: {str(e)[:140]}]'
-        R.append(ok); print(('PASS ' if ok else 'FAIL ')+name+msg,flush=True)
+        R.append(ok); print(f"{'PASS' if ok else 'FAIL'} {time.time()-t0:5.1f}s {name}{msg}",flush=True)
     return d
 A=C(*WHO['admin']); U=uuid.uuid4().hex[:6]
 D=datetime.date.today
@@ -322,5 +326,68 @@ def _():
 @t('phone sign-in is slowed down after repeated failures, whatever the format')
 def _():
     n=phone(); return any(signin(x,'bad')[0]==429 for x in ('0'+n,'+251'+n,n)*4)
+class K2:
+    """The phone app: a key header, no cookies kept, no CSRF token."""
+    def __init__(s,key='none',cookie=''): s.key=key;s.cookie=cookie;s.seen=[]
+    def __call__(s,m,p,b=None):
+        h={'Content-Type':'application/json','X-App-Key':s.key}
+        if s.cookie: h['Cookie']=s.cookie
+        r=urllib.request.Request(B+p,method=m,data=None if b is None else json.dumps(b).encode(),headers=h)
+        try: r=urllib.request.urlopen(r,timeout=30)
+        except urllib.error.HTTPError as e: r=e
+        s.seen.append(r.headers.get('Set-Cookie')); t=r.read().decode('utf8','replace')
+        try: return r.status,json.loads(t)
+        except Exception: return r.status,t
+def app(login,pw='pw123456'):
+    k=K2(); r=k('POST','/api/auth/login.php',{'login':login,'password':pw}); assert r[0]==200 and len(r[1].get('key',''))==64,r; k.key=r[1]['key']; return k
+SD='/api/student/dashboard.php'; PW='/api/auth/password.php'; OUT='/api/auth/logout.php'
+def alive(k,p=SD): return k('GET',p)[0]==200
+@t('app: the key signs in, no cookie is ever sent, only a hash is stored')
+def _():
+    n=phone(); i=mkp(n)[1]; k=app(n); ok=alive(k) and k('GET','/api/auth/csrf.php')[1]['role']=='student'
+    return ok and k.seen==[None]*3 and q1(f'select key_hash from app_keys where user_id={i}')!=k.key and K2()('GET',SD)[0] in(401,403)
+@t('app: a write works with a key and no CSRF token; a cookie still needs the token')
+def _():
+    n=phone(); mkp(n); c=C(); c('POST','/api/auth/login.php',{'login':n,'password':'pw123456'}); c.t=''; b={'current_password':'pw123456','new_password':'pw1234567'}
+    return c('POST',PW,b)[0]==403 and app(n)('POST',PW,b)[0]==200
+@t('app: a made-up key is 401, and a cookie sent with a key is ignored')
+def _():
+    n=phone(); mkp(n); k=app(n); ck=''.join(f'{x.name}={x.value}' for h in A.o.handlers if hasattr(h,'cookiejar') for x in h.cookiejar); assert ck
+    who=lambda key: K2(key,ck)('GET','/api/auth/csrf.php')
+    bad=who('f'*64); return bad[0]==401 and bad[1]['code']=='key_ended' and who(k.key)[1]['role']=='student' and who('none')[1]['authenticated'] is False and K2('none',ck)('POST','/api/admin/tracks/',{'name':'No'+U})[0] in(401,403)
+@t('app: own password change keeps this phone and ends the others')
+def _():
+    n=phone(); mkp(n); a,b=app(n),app(n); assert a('POST',PW,{'current_password':'pw123456','new_password':'newer12345'})[0]==200
+    return alive(a) and b('GET',SD)[0]==401
+@t('app: an admin password reset, archive or expiry ends the key, also after a restore')
+def _():
+    n=phone(); i=mkp(n)[1]; p=int(q1(f'select id from people where user_id={i}')); a=app(n); A('PUT','/api/admin/people/login.php',{'person_id':p,'password':'reset12345'}); r=[a('GET',SD)[0]]
+    b=app(n,'reset12345'); A('DELETE','/api/admin/users/',{'id':i}); r.append(b('GET',SD)[0]); A('PUT','/api/admin/users/',{'id':i,'is_archived':0}); r.append(b('GET',SD)[0])
+    c=app(n,'reset12345'); q(f'update app_keys set last_used_at=now()-interval 2 day where user_id={i}'); ok=alive(c) and q1(f'select last_used_at>now()-interval 1 hour from app_keys where user_id={i}')=='1'
+    q(f'update app_keys set last_used_at=now()-interval 181 day where user_id={i}'); r.append(c('GET',SD)[0]); return ok and r==[401]*4
+@t('app: a role change applies to a live key, and an admin never has one')
+def _():
+    i,e=mk('staff'); k=app(e); p=int(q1(f'select id from people where user_id={i}')); S='/api/staff/departments.php'; assert alive(k,S)
+    A('PUT','/api/admin/people/login.php',{'person_id':p,'role':'parent'}); x=k('GET',S)[0]; A('PUT','/api/admin/people/login.php',{'person_id':p,'role':'admin'}); y=k('GET','/api/auth/csrf.php')[0]
+    return x in(401,403) and y==401 and K2()('POST','/api/auth/login.php',{'login':WHO['admin'][0],'password':WHO['admin'][1]})[0]==403
+@t('app: sign out this phone, then all phones; another account keeps its key')
+def _():
+    n,m=phone(),phone(); mkp(n); mkp(m); a,b,c,o=app(n),app(n),app(n),app(m); assert a('POST',OUT,{})[0]==200 and a('GET',SD)[0]==401 and alive(b)
+    return b('POST',OUT,{'all_phones':True})[0]==200 and c('GET',SD)[0]==401 and alive(o)
+@t('app: siblings on one phone choose a name; wrong passwords are slowed down')
+def _():
+    n=phone(); mkp(n,first='Abel'); i=mkp(n,first='Beza')[1]; k=K2(); r=k('POST','/api/auth/login.php',{'login':n,'password':'pw123456'})[1]; assert 'key' not in r and len(r['choose'])==2
+    x=k('POST','/api/auth/login.php',{'login':n,'password':'pw123456','user_id':i})[1]; return x['name']=='Beza Cd' and len(x['key'])==64 and any(k('POST','/api/auth/login.php',{'login':f'app{U}@t.t','password':'bad'})[0]==429 for _ in range(10))
+@t('student dashboard lists the subjects with their teacher, and departments')
+def _():
+    T,k,es=qr_class(); u=q1(f"select id from users where email='{es[0]}'"); q(f"insert into department_memberships (person_id,department_id) select id,{DP} from people where user_id={u}")
+    d=C(es[0],'pw123456')('GET',SD)[1]; return len(d['subjects'])==1 and d['subjects'][0]['teacher']=='Ab Cd' and [x['id'] for x in d['departments']]==[int(DP)]
+@t('app: the sign-in answer has a name even when only the student row has one')
+def _(): return K2()('POST','/api/auth/login.php',{'login':WHO['student'][0],'password':WHO['student'][1]})[1]['name'].strip()!=''
+@t('the website works before the key table exists')
+def _():
+    n=phone(); mkp(n); q('rename table app_keys to app_keys_off')
+    try: c=C(); r=c('POST','/api/auth/login.php',{'login':n,'password':'pw123456'}); c.t=r[1]['csrf_token']; return C()('GET','/',raw=True)[0]==200 and c('GET',SD)[0]==200 and c('POST',OUT,{})[0]==200 and K2('f'*64)('GET',SD)[0]==500
+    finally: q('rename table app_keys_off to app_keys')
 print(f'\n{sum(R)} pass, {len(R)-sum(R)} fail')
 sys.exit(0 if all(R) else 1)

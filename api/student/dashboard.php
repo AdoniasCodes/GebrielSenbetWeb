@@ -106,6 +106,25 @@ if ($pid > 0) {
 }
 $classId = $class ? (int)$class['class_id'] : 0;
 
+// What this student takes part in: the subjects of the current class, and departments.
+$sstmt = $pdo->prepare(
+    "SELECT sub.id, sub.name, sub.name_am,
+            GROUP_CONCAT(DISTINCT TRIM(CONCAT(t.first_name, ' ', t.last_name)) ORDER BY t.first_name SEPARATOR ', ') AS teacher
+       FROM teacher_subject_assignments a
+       JOIN subjects sub ON sub.id = a.subject_id AND sub.is_archived = 0
+       JOIN teachers t ON t.id = a.teacher_id AND t.is_archived = 0
+      WHERE a.class_id = ? AND a.is_archived = 0 AND (a.end_date IS NULL OR a.end_date >= CURDATE())
+      GROUP BY sub.id, sub.name, sub.name_am ORDER BY sub.name");
+$sstmt->execute([$classId]);
+$subjects = $sstmt->fetchAll();
+$departments = [];
+if ($deptIds) {
+    $d2 = $pdo->prepare('SELECT id, name, name_am FROM departments WHERE is_archived = 0 AND id IN ('
+        . implode(',', array_fill(0, count($deptIds), '?')) . ') ORDER BY sort_order, name');
+    $d2->execute($deptIds);
+    $departments = $d2->fetchAll();
+}
+
 // Targeting + unread via the shared contract (api/notifications_lib.php).
 $annQ = notif_inbox_query([
     'user_id'  => (int)($_SESSION['user_id'] ?? 0),
@@ -129,4 +148,6 @@ Response::json([
     'payments' => $payments,
     'payment_totals' => ['expected'=>$expected,'paid'=>$paid,'outstanding'=>$expected-$paid],
     'announcements' => $ann,
+    'subjects' => $subjects,
+    'departments' => $departments,
 ]);

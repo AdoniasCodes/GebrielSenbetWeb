@@ -7,6 +7,7 @@ class Csrf
 {
     public static function ensureSession(string $sessionName = 'CHURCH_EDU_SESSID'): void
     {
+        if (\App\Session::$app) return; // the phone app has no cookie session
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_name($sessionName);
             session_start([
@@ -29,6 +30,8 @@ class Csrf
 
     public static function validate(string $headerName = 'HTTP_X_CSRF_TOKEN'): bool
     {
+        // No cookie was used, so there is nothing a hostile page could ride on.
+        if (\App\Session::$app) return !empty($_SESSION['user_id']);
         self::ensureSession();
         $token = $_SERVER[$headerName] ?? '';
         return !empty($token) && isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);

@@ -81,6 +81,7 @@ function _migration_artifact_present(\PDO $pdo, string $filename): ?bool {
         '035_thirteen_grades.sql'         => "SELECT 1 FROM app_settings WHERE setting_key='migration_035_applied' LIMIT 1",
         '036_qr_attendance.sql'           => "SELECT 1 FROM app_settings WHERE setting_key='migration_036_applied' LIMIT 1",
         '037_email_optional.sql'          => "SELECT 1 FROM app_settings WHERE setting_key='migration_037_applied' LIMIT 1",
+        '038_app_keys.sql'                => "SHOW TABLES LIKE 'app_keys'",
     ];
     if (!isset($checks[$filename])) return null;
     try {

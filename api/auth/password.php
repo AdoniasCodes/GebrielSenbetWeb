@@ -34,9 +34,16 @@ if (!password_verify($current, $user['password_hash'])) {
 }
 
 $newHash = password_hash($next, PASSWORD_DEFAULT);
+$pdo->beginTransaction(); // another request must not see the new password with the old key mark
 $upd = $pdo->prepare("UPDATE users SET password_hash=? WHERE id=?");
 $upd->execute([$newHash, $userId]);
-$_SESSION['pw_mark'] = \App\Session::passwordMark($newHash); // keep this device signed in
+// Keep this device signed in; every other one has to sign in again.
+if (\App\Session::$app) {
+    $pdo->prepare('UPDATE app_keys SET pw_mark = ? WHERE id = ?')->execute([\App\Session::passwordMark($newHash), $_SESSION['app_key_id']]);
+} else {
+    $_SESSION['pw_mark'] = \App\Session::passwordMark($newHash);
+}
+$pdo->commit();
 
 \App\Audit::log('settings.password_change', 'user', $userId);
 Response::json(['ok' => true]);
