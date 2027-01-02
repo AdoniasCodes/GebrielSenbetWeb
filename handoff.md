@@ -1,12 +1,12 @@
 # Handoff: GebrielSenbetWeb
 
-**Last updated:** 2027-01-01 (site deployed and live database updated; QR attendance built)
+**Last updated:** 2027-01-02 (phone sign-in built and pushed, waiting for a cPanel sign-in to deploy)
 
 Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 
 ## Current state
 
-- **Live site is up to date** (deployed 2027-01-01): audit repairs, church calendar, 13 grades,
+- **Live site** (deployed 2027-01-01): audit repairs, church calendar, 13 grades,
   QR attendance. Live database has 001-036. A full backup from that morning sits in the
   cPanel home folder.
 - **13 grades** (Kirkos + 1 to 12). The home page reads them from admin > Class Levels, so
@@ -14,10 +14,11 @@ Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 - **QR attendance:** teacher portal > Attendance > "Take attendance with QR". The code changes
   every 30 seconds. Students scan with the phone camera, which opens `/checkin.php`; signing
   in first is fine. "Finish" marks everyone else absent. A mark a teacher made is never replaced.
-- **Phone sign-in:** login takes a phone or an email. Email is optional for everyone but admins.
+- **Phone sign-in (pushed 2027-01-02, NOT live yet):** needs a cPanel deploy, then migration 037.
+  Login takes a phone or an email. Email is optional for everyone but admins.
   A phone can belong to several people: the password decides, and if two match the page asks for
   the name. Numbers are compared by their last 9 digits (`phone_key()` in
-  `api/person_accounts_lib.php`). Needs migration 037.
+  `api/person_accounts_lib.php`).
 - Checks: `scripts/test_behaviour.py` 72/72 on MySQL 9.6 and MariaDB 10.11.20; page sweep clean;
   every file parses on PHP 8.1.34.
 
