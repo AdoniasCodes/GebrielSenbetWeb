@@ -307,7 +307,7 @@ returns an array shaped like `config/config.php` and overrides it.
 
 ## Behaviour checks
 
-`scripts/test_behaviour.py` (54 checks, about 20 seconds). It writes rows, so it refuses
+`scripts/test_behaviour.py` (72 checks, about 30 seconds). It writes rows, so it refuses
 anything but localhost and a database with "test" in its name.
 
 1. Create an empty test database, start

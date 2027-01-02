@@ -6,7 +6,7 @@
 //   $active_nav (one of: dashboard, students, teachers, tracks, levels, subjects, classes, terms, assignments, payments, grades, announcements, events, posts, settings)
 // And must have already done bootstrap + admin guard.
 
-$initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
+$initials = mb_strtoupper(mb_substr($_SESSION['user_email'] ?? 'GS', 0, 2));
 $year = date('Y');
 $nav = $active_nav ?? '';
 

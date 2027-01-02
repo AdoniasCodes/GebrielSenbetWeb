@@ -38,7 +38,8 @@ if ($method === 'GET') {
     $includeArchived = isset($_GET['include_archived']) && $_GET['include_archived'] === '1';
     $role = isset($_GET['role']) ? trim((string)$_GET['role']) : '';
     $params = [];
-    $sql = 'SELECT u.id, u.email, r.name AS role, u.is_archived, u.archived_at, u.created_at, u.updated_at
+    $sql = 'SELECT u.id, u.email, r.name AS role, u.is_archived, u.archived_at, u.created_at, u.updated_at,
+                   (SELECT TRIM(CONCAT(p.first_name, \' \', p.last_name)) FROM people p WHERE p.user_id = u.id LIMIT 1) AS name
             FROM users u JOIN roles r ON r.id = u.role_id';
     $where = [];
     if ($role !== '') { $where[] = 'r.name = ?'; $params[] = $role; }
@@ -70,7 +71,7 @@ if ($method === 'POST') {
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $roleName = trim($input['role'] ?? '');
     $email = trim($input['email'] ?? '');
-    if ($roleName === '' || $email === '') { Response::error('role and email are required', 422); }
+    if ($roleName === '') { Response::error('role is required', 422); }
 
     // Optional: assign a teacher/student to one or more departments at creation.
     $deptIds = [];
@@ -134,13 +135,8 @@ if ($method === 'PUT') {
         if (!$user) { $pdo->rollBack(); Response::error('User not found', 404); }
 
         if (isset($input['email'])) {
-            $email = trim((string)$input['email']);
-            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $pdo->rollBack(); Response::error('That email address is not valid', 422); }
-            $du = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1');
-            $du->execute([$email, $userId]);
-            if ($du->fetch()) { $pdo->rollBack(); Response::error('Email already in use', 409); }
-            $ue = $pdo->prepare('UPDATE users SET email = ? WHERE id = ?');
-            $ue->execute([$email, $userId]);
+            $pdo->prepare('UPDATE users SET email = ? WHERE id = ?')
+                ->execute([clean_login_email($pdo, (string)$input['email'], $userId), $userId]);
         }
 
         // Allow unarchive via { is_archived: 0 }
@@ -154,6 +150,7 @@ if ($method === 'PUT') {
                 ->execute([password_hash((string)$input['password'], PASSWORD_DEFAULT), $userId]);
         }
         update_person($pdo, $userId, $input);
+        if (array_key_exists('email', $input) || array_key_exists('phone', $input)) assert_user_can_sign_in($pdo, $userId);
         if ($user['role_name'] === 'student' && isset($input['guardian_name'])) {
             $pdo->prepare('UPDATE students SET guardian_name = ? WHERE user_id = ?')->execute([trim((string)$input['guardian_name']), $userId]);
         }

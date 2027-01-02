@@ -21,6 +21,51 @@ class PersonAccountError extends \RuntimeException {
     }
 }
 
+/** Last 9 digits of a phone, so 0911 22 33 44, +251911223344 and 911223344 are one number. Null if it is not a phone. */
+function phone_key(string $phone): ?string {
+    $d = preg_replace('/\D/', '', $phone);
+    return strlen($d) >= 9 && strlen($d) <= 15 ? substr($d, -9) : null;
+}
+
+/** The same rule in SQL. $col is always a column name from our own code. */
+function phone_key_sql(string $col): string {
+    return "RIGHT(REGEXP_REPLACE($col, '[^0-9]', ''), 9)";
+}
+
+/** Trimmed email, or null when empty. Throws if it is not an email or someone else has it. */
+function clean_login_email(\PDO $pdo, string $email, int $ownUserId = 0): ?string {
+    $email = trim($email);
+    if ($email === '') return null;
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new PersonAccountError('That email address is not valid', 422);
+    $st = $pdo->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ? LIMIT 1');
+    $st->execute([$email, $ownUserId]);
+    if ($st->fetch()) throw new PersonAccountError('Email already in use', 409);
+    return $email;
+}
+
+/**
+ * Everyone except students needs a phone or an email to sign in with. A student
+ * without either still gets a record, and can sign in once a phone is added.
+ */
+function assert_can_sign_in(string $role, ?string $email, string $phone): void {
+    if ($email === null && $role === 'admin') throw new PersonAccountError('An admin needs an email', 422);
+    if ($email !== null || phone_key($phone) !== null) return;
+    if (trim($phone) !== '') {
+        throw new PersonAccountError('That phone number is not right. Example: +2519 11 22 33 44 / ስልክ ቁጥሩ ትክክል አይደለም። ምሳሌ፡ +2519 11 22 33 44', 422);
+    }
+    if ($role !== 'student') {
+        throw new PersonAccountError('Write a phone number or an email. The person needs one of them to sign in. / እባክዎ ስልክ ቁጥር ወይም ኢሜይል ያስገቡ። ለመግባት ከሁለቱ አንዱ ያስፈልጋል።', 422);
+    }
+}
+
+/** Call after editing an account, inside the transaction, so an edit cannot lock the person out. */
+function assert_user_can_sign_in(\PDO $pdo, int $userId): void {
+    $st = $pdo->prepare('SELECT r.name AS role, u.email, p.phone FROM users u JOIN roles r ON r.id = u.role_id
+                           LEFT JOIN people p ON p.user_id = u.id WHERE u.id = ? AND u.is_archived = 0');
+    $st->execute([$userId]);
+    if ($u = $st->fetch()) assert_can_sign_in($u['role'], $u['email'], (string)$u['phone']);
+}
+
 /**
  * Create a user account and (for teacher/student) its canonical person + profile.
  * MUST be called inside an open transaction. Throws PersonAccountError on any
@@ -30,11 +75,9 @@ class PersonAccountError extends \RuntimeException {
  */
 function create_person_account(\PDO $pdo, array $input): array {
     $roleName = trim((string)($input['role'] ?? ''));
-    $email    = trim((string)($input['email'] ?? ''));
-    if ($roleName === '' || $email === '') {
-        throw new PersonAccountError('role and email are required', 422);
-    }
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new PersonAccountError('That email address is not valid', 422);
+    if ($roleName === '') throw new PersonAccountError('role is required', 422);
+    $email = clean_login_email($pdo, (string)($input['email'] ?? ''));
+    assert_can_sign_in($roleName, $email, (string)($input['phone'] ?? ''));
 
     $supplied = isset($input['password']) && $input['password'] !== '' ? (string)$input['password'] : null;
     if ($supplied !== null && strlen($supplied) < 8) throw new PersonAccountError('Password must be at least 8 characters', 422);
@@ -47,9 +90,16 @@ function create_person_account(\PDO $pdo, array $input): array {
     $role = $roleStmt->fetch();
     if (!$role) { throw new PersonAccountError('Invalid role', 422); }
 
-    $check = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
-    $check->execute([$email]);
-    if ($check->fetch()) { throw new PersonAccountError('Email already exists', 409); }
+    if ($email === null) {
+        // No email to compare, so the same name on the same phone is the same person.
+        $key = phone_key((string)($input['phone'] ?? ''));
+        $name = trim((string)($input['full_name'] ?? '')) ?: trim(trim((string)($input['first_name'] ?? '')) . ' ' . trim((string)($input['last_name'] ?? '')));
+        $same = $pdo->prepare("SELECT 1 FROM people p JOIN users u ON u.id = p.user_id AND u.is_archived = 0
+                                WHERE u.role_id = ? AND TRIM(CONCAT(p.first_name, ' ', p.last_name)) = ?
+                                  AND " . ($key === null ? "COALESCE(p.phone, '') = ?" : phone_key_sql('p.phone') . ' = ?') . ' LIMIT 1');
+        $same->execute([(int)$role['id'], preg_replace('/\s+/u', ' ', $name), (string)$key]);
+        if ($same->fetch()) throw new PersonAccountError('A person with this name and phone already has an account. / በዚህ ስምና ስልክ ቁጥር የተመዘገበ መለያ ቀድሞ አለ።', 409);
+    }
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $ins = $pdo->prepare('INSERT INTO users (email, password_hash, role_id) VALUES (?, ?, ?)');
@@ -95,7 +145,10 @@ function create_person_account(\PDO $pdo, array $input): array {
             $first = $parts[0];
             $last  = $parts[1] ?? '';
         }
-        if ($first === '') { $first = strstr($email, '@', true) ?: $email; }
+        if ($first === '') {
+            if ($email === null) throw new PersonAccountError('A name is required', 422);
+            $first = strstr($email, '@', true);
+        }
         $phone = trim((string)($input['phone'] ?? ''));
         $ip = $pdo->prepare('INSERT INTO people (user_id, first_name, last_name, phone) VALUES (?, ?, ?, ?)');
         $ip->execute([$userId, $first, $last, $phone !== '' ? $phone : null]);

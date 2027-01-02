@@ -5,7 +5,7 @@ $config = app_config();
 Csrf::ensureSession($config['app']['session_name']);
 $role = $_SESSION['role_name'] ?? null;
 if ($role !== 'staff' && $role !== 'admin') { header('Location: /'); exit; }
-$initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
+$initials = mb_strtoupper(mb_substr($_SESSION['user_email'] ?? 'GS', 0, 2));
 ?>
 <!DOCTYPE html>
 <html lang="am" data-lang="am">
@@ -203,8 +203,8 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
                 <div class="min-w-[110px]"><label class="lbl" data-en="Role" data-am="ሚና">Role</label><select id="cn_role" class="input-field"><option value="teacher" data-en="Teacher" data-am="መምህር">Teacher</option><option value="student" data-en="Student" data-am="ተማሪ">Student</option></select></div>
                 <div class="min-w-[110px]"><label class="lbl" data-en="First name" data-am="ስም">First name</label><input id="cn_first" class="input-field" /></div>
                 <div class="min-w-[110px]"><label class="lbl" data-en="Last name" data-am="የአባት ስም">Last name</label><input id="cn_last" class="input-field" /></div>
-                <div class="flex-1 min-w-[160px]"><label class="lbl" data-en="Email" data-am="ኢሜይል">Email</label><input id="cn_email" type="email" class="input-field" /></div>
-                <div class="min-w-[110px]"><label class="lbl" data-en="Phone" data-am="ስልክ">Phone</label><input id="cn_phone" class="input-field" /></div>
+                <div class="flex-1 min-w-[160px]"><label class="lbl" data-en="Email (optional)" data-am="ኢሜይል (አማራጭ)">Email (optional)</label><input id="cn_email" type="email" class="input-field" /></div>
+                <div class="min-w-[110px]"><label class="lbl" data-en="Phone (used to sign in)" data-am="ስልክ ቁጥር (ለመግቢያ)">Phone (used to sign in)</label><input id="cn_phone" type="tel" placeholder="+2519 11 22 33 44" class="input-field" /></div>
                 <div class="min-w-[130px]"><label class="lbl" data-en="Password (optional)" data-am="የይለፍ ቃል (አማራጭ)">Password (optional)</label><input id="cn_password" class="input-field" /></div>
                 <div class="min-w-[110px]"><label class="lbl" data-en="Level" data-am="ደረጃ">Level</label><select id="cn_level" class="input-field"><option value="">-</option></select></div>
                 <button type="submit" class="btn-primary" data-en="Create &amp; add" data-am="ፍጠርና ጨምር">Create &amp; add</button>
@@ -472,7 +472,7 @@ $initials = strtoupper(substr($_SESSION['user_email'] ?? 'GS', 0, 2));
       first_name:v('cn_first').value.trim(),last_name:v('cn_last').value.trim(),email:v('cn_email').value.trim(),
       phone:v('cn_phone').value.trim(),password:v('cn_password').value,
       level_id:v('cn_level').value?parseInt(v('cn_level').value,10):null};
-    if(!body.first_name||!body.last_name||!body.email){gs.toast(curLang()==='am'?'ስም እና ኢሜይል ያስፈልጋሉ':'Name and email are required','error');return;}
+    if(!body.first_name||!body.last_name){gs.toast(curLang()==='am'?'ስም ያስፈልጋል':'Name is required','error');return;}
     try{
       var r=await gs.api('/api/staff/roster.php',{method:'POST',body:JSON.stringify(body)});
       v('cn_first').value='';v('cn_last').value='';v('cn_email').value='';v('cn_phone').value='';v('cn_password').value='';v('cn_level').value='';

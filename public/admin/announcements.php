@@ -134,7 +134,7 @@ require __DIR__ . '/_partials/page-shell.php';
     } else {
       w.innerHTML = '<label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Person</label>' +
         '<select id="p_user" class="input-field">' + users.filter(function(u){return u.is_archived==0;}).map(function(u){
-          return '<option value="'+u.id+'">'+escHtml(u.email + ' (' + u.role + ')')+'</option>';
+          return '<option value="'+u.id+'">'+escHtml((u.name || u.email) + ' (' + u.role + ')')+'</option>';
         }).join('') + '</select>';
     }
   }
@@ -154,7 +154,7 @@ require __DIR__ . '/_partials/page-shell.php';
     if (n.target_type === 'role') return 'All ' + roleLabel(p.role);
     if (n.target_type === 'department') { var d = departments.filter(function(x){return x.id==p.department_id;})[0]; return 'Dept · ' + (d ? d.name : '#' + (p.department_id||'?')); }
     if (n.target_type === 'class') { var c = classes.filter(function(x){return x.id==p.class_id;})[0]; return 'Class · ' + (c ? c.name : '#' + (p.class_id||'?')); }
-    if (n.target_type === 'user') { var u = users.filter(function(x){return x.id==p.user_id;})[0]; return 'Person · ' + (u ? u.email : '#' + (p.user_id||'?')); }
+    if (n.target_type === 'user') { var u = users.filter(function(x){return x.id==p.user_id;})[0]; return 'Person · ' + (u ? (u.name || u.email) : '#' + (p.user_id||'?')); }
     return n.target_type;
   }
 

@@ -10,5 +10,6 @@
 - Accounts are created, archived and restored only through `api/person_accounts_lib.php`; payment status always comes from the amounts.
 - Keep the API usable by an app: the Telegram mini app and mobile app come next (Adonias, 2026-12-30).
 - Church dates come only from `api/church_calendar_lib.php` (a `rule` on the holidays row). Never type a feast's date by hand.
+- Students have no email: they sign in with a phone number, and a family can share one (Adonias, 2027-01-02). Never make an email required for a student.
 - School email: contact@mekaneselamss.com.
 - 13 grades (Kirkos + 1 to 12), managed in admin > Class Levels. Keep lists like this in the database, not in the page (Adonias, 2027-01-01).

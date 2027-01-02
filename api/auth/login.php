@@ -6,6 +6,7 @@ use App\Utils\Response;
 use App\Utils\Csrf;
 
 require_once __DIR__ . '/../../bootstrap.php';
+require_once __DIR__ . '/../person_accounts_lib.php';
 
 $config = app_config();
 
@@ -18,12 +19,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 // For login, allow without CSRF to establish session, but require CSRF afterwards
 $input = json_decode(file_get_contents('php://input'), true) ?: [];
-$email = trim($input['email'] ?? '');
+// 'login' is a phone or an email; 'email' is the older name for the same field.
+$login = trim((string)($input['login'] ?? $input['email'] ?? ''));
 $password = (string)($input['password'] ?? '');
+$pickedId = (int)($input['user_id'] ?? 0);
 
-if ($email === '' || $password === '') {
-    Response::error('Email and password are required', 422);
+if ($login === '' || $password === '') {
+    Response::error('Write your phone or email, and your password', 422);
 }
+$phone = str_contains($login, '@') ? null : phone_key($login);
 
 $db = new Database($config['db']);
 $pdo = $db->pdo();
@@ -33,39 +37,51 @@ $pdo = $db->pdo();
 // whole school can share one wifi address. There is no limit per account alone:
 // it would let a stranger keep the admin locked out.
 $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-$emailKey = crc32(strtolower($email)) & 0x7fffffff; // audit_log.entity_id is an INT
+$loginKey = crc32($phone ?? strtolower($login)) & 0x7fffffff; // audit_log.entity_id is an INT
 $tries = $pdo->prepare("SELECT COALESCE(SUM(entity_id = ? AND ip_addr = ?), 0) AS here,
                                COALESCE(SUM(ip_addr = ?), 0) AS ip
                           FROM audit_log
                          WHERE action = 'auth.login_failed' AND created_at > NOW() - INTERVAL 15 MINUTE");
-$tries->execute([$emailKey, $ip, $ip]);
+$tries->execute([$loginKey, $ip, $ip]);
 $t = $tries->fetch();
 if ($t['here'] >= 8 || $t['ip'] >= 60) {
     Response::error('Too many tries. Wait 15 minutes and try again. / ብዙ ጊዜ ሞክረዋል። ከ15 ደቂቃ በኋላ እንደገና ይሞክሩ።', 429);
 }
 
-$sql = 'SELECT u.id, u.email, u.password_hash, u.role_id, u.is_archived, r.name AS role_name
-        FROM users u
-        JOIN roles r ON r.id = u.role_id
-        WHERE u.email = ? LIMIT 1';
-$stmt = $pdo->prepare($sql);
-$stmt->execute([$email]);
-$user = $stmt->fetch();
+// A family can share one phone, so a phone may belong to several accounts. The
+// password decides which one; names are only shown to someone who knows it.
+$st = $pdo->prepare("SELECT u.id, u.email, u.password_hash, u.role_id, r.name AS role_name,
+                            TRIM(CONCAT(COALESCE(p.first_name, ''), ' ', COALESCE(p.last_name, ''))) AS name
+                       FROM users u
+                       JOIN roles r ON r.id = u.role_id
+                       LEFT JOIN people p ON p.user_id = u.id
+                      WHERE u.is_archived = 0 AND " . ($phone === null ? 'u.email = ?' : phone_key_sql('p.phone') . ' = ?') . '
+                      ORDER BY u.id LIMIT 30');
+$st->execute([$phone ?? $login]);
+$found = $st->fetchAll();
+$matches = array_values(array_filter($found, fn($u) => password_verify($password, $u['password_hash'])));
 
-// Always run a bcrypt verification, even when the email doesn't exist, so the
-// response time can't be used to enumerate which emails have accounts.
-$hashToCheck = $user['password_hash'] ?? '$2y$10$usesomesillystringforsaltusesomesillystringforsalti1uGpe';
-$passwordOk = password_verify($password, $hashToCheck);
-if (!$user || !$passwordOk || (int)$user['is_archived'] === 1) {
-    \App\Audit::log('auth.login_failed', 'login', $emailKey, ['email' => mb_substr($email, 0, 190)]);
+// Do the same amount of work whether or not an account exists, so the response
+// time does not tell a stranger which emails and phones are registered.
+for ($i = count($found); $i < ($phone === null ? 1 : 6); $i++) {
+    password_hash($password, PASSWORD_DEFAULT); // costs the same as checking a real one
+}
+if ($pickedId) $matches = array_values(array_filter($matches, fn($u) => (int)$u['id'] === $pickedId));
+if (!$matches) {
+    \App\Audit::log('auth.login_failed', 'login', $loginKey, ['login' => mb_substr($login, 0, 190)]);
     Response::error('Invalid credentials', 401);
 }
+if (count($matches) > 1) {
+    // Not signed in yet: the page asks who it is and sends the same details with user_id.
+    Response::json(['choose' => array_map(fn($u) => ['user_id' => (int)$u['id'], 'name' => $u['name'], 'role' => $u['role_name']], $matches)]);
+}
+$user = $matches[0];
 
 // Regenerate session ID to prevent fixation
 session_regenerate_id(true);
 
 $_SESSION['user_id']    = (int)$user['id'];
-$_SESSION['user_email'] = $user['email'] ?? '';
+$_SESSION['user_email'] = $user['email'] ?? $user['name']; // shown in the page header
 $_SESSION['role_id']    = (int)$user['role_id'];
 $_SESSION['role_name']  = $user['role_name'];
 $_SESSION['pw_mark']    = \App\Session::passwordMark($user['password_hash']);

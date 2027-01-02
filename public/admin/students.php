@@ -61,12 +61,12 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
       <input name="last_name" id="f_last" class="input-field" required />
     </div>
     <div>
-      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Email" data-am="ኢሜይል">Email</label>
-      <input name="email" id="f_email" type="email" class="input-field" required />
+      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Email (optional)" data-am="ኢሜይል (አማራጭ)">Email (optional)</label>
+      <input name="email" id="f_email" type="email" class="input-field" />
     </div>
     <div>
-      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Phone" data-am="ስልክ">Phone</label>
-      <input name="phone" id="f_phone" class="input-field" />
+      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Phone (used to sign in)" data-am="ስልክ ቁጥር (ለመግቢያ)">Phone (used to sign in)</label>
+      <input name="phone" id="f_phone" type="tel" placeholder="+2519 11 22 33 44" class="input-field" />
     </div>
     <div>
       <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Guardian name" data-am="የአሳዳጊ ስም">Guardian name</label>
@@ -150,7 +150,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
     document.getElementById('f_dob').value     = student ? (student.date_of_birth || '') : '';
     document.getElementById('f_address').value = student ? (student.address || '') : '';
     formTitle.textContent = student ? 'Edit Student' : 'New Student';
-    document.getElementById('f_email').readOnly = !!student;
+    document.getElementById('f_email').readOnly = !!(student && student.email);
     document.getElementById('deptPickerWrap').style.display = student ? 'none' : '';
     document.querySelectorAll('#deptPicker .dept-cb').forEach(function (cb) { cb.checked = false; });
     formPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -170,7 +170,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
       if (!includeArchived && u.is_archived == 1) return false;
       if (!q) return true;
       var n = ((u.profile && u.profile.first_name) || '') + ' ' + ((u.profile && u.profile.last_name) || '');
-      return (u.email + ' ' + n).toLowerCase().indexOf(q) >= 0;
+      return ((u.email || '') + ' ' + ((u.profile && u.profile.phone) || '') + ' ' + n).toLowerCase().indexOf(q) >= 0;
     });
     document.getElementById('rowCount').textContent = rows.length + ' total';
     var tbody = document.getElementById('tbody');
@@ -187,7 +187,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
       var statusPill = u.is_archived == 1 ? '<span class="pill pill-archived">Archived</span>' : '<span class="pill pill-active">Active</span>';
       return '<tr>' +
         '<td><div class="flex items-center gap-3"><div class="avatar-circle bg-primary/10 text-primary">'+escHtml(initials)+'</div><div><p class="font-medium">'+escHtml(name)+'</p></div></div></td>' +
-        '<td class="text-ink-soft">'+escHtml(u.email)+'</td>' +
+        '<td class="text-ink-soft">'+escHtml(u.email || '-')+'</td>' +
         '<td>'+classCell+'</td>' +
         '<td class="text-ink-soft">'+escHtml(p.phone || '-')+'</td>' +
         '<td>'+statusPill+'</td>' +
@@ -247,7 +247,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
         if (deptIds.length) body.department_ids = deptIds;
         res = await gs.api('/api/admin/users/index.php', { method: 'POST', body: JSON.stringify(body) });
         if (res.generated_password) {
-          credMsg.textContent = 'Created. Generated password: ' + res.generated_password + '  Share this with the student now (it will not be shown again).';
+          credMsg.textContent = 'Created. Signs in with: ' + (body.phone || body.email || 'nothing yet, add a phone number') + ' · Password: ' + res.generated_password + '  Share this with the student now (it will not be shown again).';
           credMsg.classList.remove('hidden');
         }
       }
@@ -281,7 +281,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
   document.getElementById('importFile').addEventListener('change', async function (e) {
     var f = e.target.files[0];
     if (!f) return;
-    if (!await gs.confirm('Import students from "' + f.name + '"? Required columns: first_name, last_name, email.')) return;
+    if (!await gs.confirm('Import students from "' + f.name + '"? Required columns: first_name, last_name. Add phone so they can sign in.')) return;
     var fd = new FormData(); fd.append('file', f);
     try {
       var token = await gs.ensureCsrf();
@@ -294,7 +294,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
       if (data.created && data.created.length) {
         // Show generated passwords once
         var html = data.created.map(function (c) {
-          return c.first_name + ' ' + c.last_name + ' <' + c.email + '> · ' + c.password;
+          return c.first_name + ' ' + c.last_name + ' · ' + (c.phone || c.email || 'no phone yet') + ' · ' + c.password;
         }).join('\n');
         var w = window.open('', '_blank');
         if (w) {

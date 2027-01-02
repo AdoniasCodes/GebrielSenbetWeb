@@ -50,12 +50,12 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
       <input id="f_last" class="input-field" required />
     </div>
     <div>
-      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Email</label>
-      <input id="f_email" type="email" class="input-field" required />
+      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Email (optional)" data-am="ኢሜይል (አማራጭ)">Email (optional)</label>
+      <input id="f_email" type="email" class="input-field" />
     </div>
     <div>
-      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Phone</label>
-      <input id="f_phone" class="input-field" />
+      <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Phone (used to sign in)" data-am="ስልክ ቁጥር (ለመግቢያ)">Phone (used to sign in)</label>
+      <input id="f_phone" type="tel" placeholder="+2519 11 22 33 44" class="input-field" />
     </div>
     <div class="md:col-span-2">
       <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Bio</label>
@@ -123,7 +123,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
     document.getElementById('f_email').value = t ? (t.email||'') : '';
     document.getElementById('f_phone').value = t ? (t.phone||'') : '';
     document.getElementById('f_bio').value   = t ? (t.bio||'') : '';
-    document.getElementById('f_email').readOnly = !!t;
+    document.getElementById('f_email').readOnly = !!(t && t.email);
     // Department assignment only applies when creating a new teacher.
     document.getElementById('deptPickerWrap').style.display = t ? 'none' : '';
     document.querySelectorAll('#deptPicker .dept-cb').forEach(function (cb) { cb.checked = false; });
@@ -144,7 +144,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
       if (!includeArchived && u.is_archived == 1) return false;
       if (!q) return true;
       var p = u.profile || {};
-      return ((p.first_name||'') + ' ' + (p.last_name||'') + ' ' + u.email).toLowerCase().indexOf(q) >= 0;
+      return ((p.first_name||'') + ' ' + (p.last_name||'') + ' ' + (p.phone||'') + ' ' + (u.email||'')).toLowerCase().indexOf(q) >= 0;
     });
     document.getElementById('rowCount').textContent = rows.length + ' total';
     var tbody = document.getElementById('tbody');
@@ -156,7 +156,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
       var statusPill = u.is_archived == 1 ? '<span class="pill pill-archived">Archived</span>' : '<span class="pill pill-active">Active</span>';
       return '<tr>' +
         '<td><div class="flex items-center gap-3"><div class="avatar-circle bg-gold/15 text-gold">'+escHtml(initials)+'</div><div><p class="font-medium">'+escHtml(name)+'</p></div></div></td>' +
-        '<td class="text-ink-soft">'+escHtml(u.email)+'</td>' +
+        '<td class="text-ink-soft">'+escHtml(u.email||'-')+'</td>' +
         '<td class="text-ink-soft">'+escHtml(p.phone||'-')+'</td>' +
         '<td>'+statusPill+'</td>' +
         '<td class="text-right"><div class="inline-flex items-center gap-1">' +
@@ -206,7 +206,7 @@ $auto_open_new = isset($_GET['new']) && $_GET['new'] === '1';
         if (deptIds.length) body.department_ids = deptIds;
         res = await gs.api('/api/admin/users/index.php', { method: 'POST', body: JSON.stringify(body) });
         if (res.generated_password) {
-          credMsg.textContent = 'Created. Generated password: ' + res.generated_password + '  Share it now (it will not be shown again).';
+          credMsg.textContent = 'Created. Signs in with: ' + (body.phone || body.email) + ' · Password: ' + res.generated_password + '  Share it now (it will not be shown again).';
           credMsg.classList.remove('hidden');
         }
       }

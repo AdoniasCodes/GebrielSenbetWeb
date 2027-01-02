@@ -29,8 +29,8 @@ require __DIR__ . '/_partials/page-shell.php';
   <form id="entityForm" class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
     <input type="hidden" id="f_id" />
     <div><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Full name" data-am="ሙሉ ስም">Full name</label><input id="f_full_name" class="input-field" placeholder="e.g. Alemu Kebede" /></div>
-    <div><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Phone" data-am="ስልክ">Phone</label><input id="f_phone" class="input-field" placeholder="+251 ..." /></div>
-    <div><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Email</label><input id="f_email" type="email" class="input-field" required /></div>
+    <div><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Phone (used to sign in)" data-am="ስልክ ቁጥር (ለመግቢያ)">Phone (used to sign in)</label><input id="f_phone" class="input-field" type="tel" placeholder="+2519 11 22 33 44" /></div>
+    <div><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Email (optional)" data-am="ኢሜይል (አማራጭ)">Email (optional)</label><input id="f_email" type="email" class="input-field" /></div>
     <div><label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Password (leave blank to auto-generate)</label><input id="f_password" type="text" class="input-field" placeholder="auto-generate" /></div>
     <div class="md:col-span-2">
       <label class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2">Linked children</label>
@@ -81,7 +81,7 @@ require __DIR__ . '/_partials/page-shell.php';
       var fullName = ((p.first_name || '') + ' ' + (p.last_name || '')).trim();
       return '<tr>' +
         '<td><p class="font-medium">'+escHtml(fullName || '-')+'</p>'+(p.phone?'<p class="text-xs text-ink-soft">'+escHtml(p.phone)+'</p>':'')+'</td>' +
-        '<td><p class="text-sm">'+escHtml(p.email)+'</p></td>' +
+        '<td><p class="text-sm">'+escHtml(p.email || '-')+'</p></td>' +
         '<td class="text-ink-soft text-sm">'+escHtml(p.children_names || '-')+'</td>' +
         '<td>'+escHtml(p.linked_students)+'</td>' +
         '<td class="text-ink-soft text-sm" data-iso="'+escHtml(p.created_at)+'" data-fmt-style="long">'+escHtml(p.created_at)+'</td>' +
@@ -115,7 +115,7 @@ require __DIR__ . '/_partials/page-shell.php';
     document.getElementById('f_id').value = item ? item.id : '';
     document.getElementById('f_full_name').value = item ? (((item.first_name || '') + ' ' + (item.last_name || '')).trim()) : '';
     document.getElementById('f_phone').value = item && item.phone ? item.phone : '';
-    document.getElementById('f_email').value = item ? item.email : '';
+    document.getElementById('f_email').value = item ? (item.email || '') : '';
     document.getElementById('f_password').value = '';
     formTitle.textContent = item ? 'Edit parent' : 'New parent';
     renderStudentChecks(item ? (item.children_ids || []) : []);
@@ -151,7 +151,7 @@ require __DIR__ . '/_partials/page-shell.php';
         if (res.generated_password) {
           msg.className = 'text-sm';
           msg.style.color = '#384700';
-          msg.textContent = 'Generated password: ' + res.generated_password + '  Share now (it will not be shown again).';
+          msg.textContent = 'Signs in with: ' + (body.phone || body.email) + ' · Password: ' + res.generated_password + '  Share now (it will not be shown again).';
         }
       }
       load();

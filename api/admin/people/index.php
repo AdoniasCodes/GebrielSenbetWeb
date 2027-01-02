@@ -108,9 +108,10 @@ if ($method === 'PUT') {
     $in = json_decode(file_get_contents('php://input'), true) ?: [];
     $id = (int)($in['id'] ?? 0);
     if ($id <= 0) Response::error('id is required', 422);
-    $cur = $pdo->prepare('SELECT id FROM people WHERE id=? AND is_archived=0');
+    $cur = $pdo->prepare('SELECT user_id FROM people WHERE id=? AND is_archived=0');
     $cur->execute([$id]);
-    if (!$cur->fetch()) Response::error('Person not found', 404);
+    if (!$row = $cur->fetch()) Response::error('Person not found', 404);
+    $uid = (int)$row['user_id'];
 
     $fields = _person_fields($in, false);
     if (array_key_exists('first_name', $fields) && empty($fields['first_name'])) Response::error('first_name cannot be empty', 422);
@@ -120,8 +121,16 @@ if ($method === 'PUT') {
     $set = implode(', ', array_map(fn($c) => "$c=?", array_keys($fields)));
     $params = array_values($fields);
     $params[] = $id;
-    $pdo->prepare("UPDATE people SET $set WHERE id=?")->execute($params);
-    sync_person_profiles($pdo, $id);
+    try {
+        $pdo->beginTransaction();
+        $pdo->prepare("UPDATE people SET $set WHERE id=?")->execute($params);
+        sync_person_profiles($pdo, $id);
+        if (array_key_exists('phone', $fields) && $uid) assert_user_can_sign_in($pdo, $uid);
+        $pdo->commit();
+    } catch (PersonAccountError $e) {
+        $pdo->rollBack();
+        Response::error($e->getMessage(), $e->status);
+    }
     \App\Audit::log('person.update', 'person', $id);
     Response::json(['ok' => true]);
 }

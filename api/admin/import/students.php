@@ -2,7 +2,8 @@
 // api/admin/import/students.php: CSV import of students.
 // Expects multipart/form-data with field "file" (CSV).
 // CSV header (first row), case-insensitive, columns supported: first_name, last_name, email, phone, guardian_name, date_of_birth, address
-// Skips rows where the email already exists. Generates a password per new student and returns the list.
+// A student needs a phone or an email to sign in; neither is required for the record.
+// Skips rows where the email, or the same name and phone, already exists. Generates a password per new student and returns the list.
 
 use App\Database;
 use App\Utils\Csv;
@@ -30,9 +31,9 @@ $header = Csv::read($fp);
 if (!$header) { fclose($fp); Response::error('CSV is empty', 422); }
 $header = array_map(function ($h) { return strtolower(trim($h)); }, $header);
 $idx = array_flip($header);
-if (!isset($idx['first_name']) || !isset($idx['last_name']) || !isset($idx['email'])) {
+if (!isset($idx['first_name']) || !isset($idx['last_name'])) {
     fclose($fp);
-    Response::error('CSV must include first_name, last_name, email columns', 422);
+    Response::error('CSV must include first_name and last_name columns', 422);
 }
 
 $created = []; $skipped = []; $errors = [];
@@ -43,11 +44,8 @@ while (($cells = Csv::read($fp)) !== false) {
     $first = $get('first_name');
     $last  = $get('last_name');
     $email = $get('email');
-    if ($first === '' || $last === '' || $email === '') { $errors[] = "Line $line: missing required field"; continue; }
-
-    $check = $pdo->prepare('SELECT id FROM users WHERE email=? LIMIT 1');
-    $check->execute([$email]);
-    if ($check->fetch()) { $skipped[] = $email; continue; }
+    $who = $email ?: trim("$first $last");
+    if ($first === '' || $last === '') { $errors[] = "Line $line: missing required field"; continue; }
 
     try {
         $pdo->beginTransaction();
@@ -59,13 +57,14 @@ while (($cells = Csv::read($fp)) !== false) {
             'address' => $get('address'), 'date_of_birth' => $get('date_of_birth'),
         ]);
         $pdo->commit();
-        $created[] = ['email' => $email, 'first_name' => $first, 'last_name' => $last, 'password' => $acct['password']];
+        $created[] = ['email' => $email, 'phone' => $get('phone'), 'first_name' => $first, 'last_name' => $last, 'password' => $acct['password']];
     } catch (PersonAccountError $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
-        $errors[] = "Line $line: " . $e->getMessage() . " ($email)";
+        if ($e->status === 409) $skipped[] = $who;
+        else $errors[] = "Line $line: " . $e->getMessage() . " ($who)";
     } catch (\Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
-        $errors[] = "Line $line: failed to create ($email)";
+        $errors[] = "Line $line: failed to create ($who)";
     }
 }
 fclose($fp);

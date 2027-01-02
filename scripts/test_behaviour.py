@@ -268,5 +268,59 @@ def _():
     q("update events set status='approved' where title='Wk %s'"%U); days=C()('GET','/api/calendar/index.php')[1]['data']['days']
     hit=[d for d in days if any(x['title']=='Wk '+U for x in d['events'])]; q("update events set is_archived=1 where title='Wk %s'"%U)
     return len(hit)>=(4 if len(days)==30 else 0) and all(d['weekday']==s.weekday() for d in hit)
+PHN=[0]
+def phone():  # a fresh 9-digit number per test
+    PHN[0]+=1; return '9'+str(int(U,16)%1000000).zfill(6)+str(PHN[0]).zfill(2)
+def mkp(ph,pw='pw123456',first='Kid',role='student',**k):
+    r=A('POST','/api/admin/users/',dict(role=role,first_name=first,last_name='Cd',phone=ph,password=pw,**k)); return r[0],(r[1] or {}).get('user_id')
+def signin(login,pw='pw123456',**k): return C()('POST','/api/auth/login.php',dict(login=login,password=pw,**k))
+@t('student without email signs in with the phone, in any format')
+def _():
+    n=phone(); assert mkp('0'+n)[0]==201
+    return all(signin(x)[1].get('role')=='student' for x in('0'+n,'+251'+n,'251 '+n[:3]+' '+n[3:],n)) and signin('0'+n,'nope1234')[0]==401
+@t('siblings on one phone: the password picks the child')
+def _():
+    n=phone(); a=mkp('0'+n,'first1234','Abel')[1]; b=mkp('+251 '+n,'second123','Beza')[1]; out=[]
+    for pw,i in(('first1234',a),('second123',b)):
+        c=C(); r=c('POST','/api/auth/login.php',{'login':n,'password':pw}); out.append(r[1].get('role')=='student' and 'choose' not in r[1])
+    return all(out) and a!=b
+@t('siblings with one password choose a name; a stranger id or wrong password gets nothing')
+def _():
+    n=phone(); a=mkp(n,first='Abel')[1]; b=mkp(n,first='Beza')[1]; other=mkp(phone())[1]; c=C()
+    r=c('POST','/api/auth/login.php',{'login':n,'password':'pw123456'}); names=sorted(x['name'] for x in r[1].get('choose',[]))
+    assert names==['Abel Cd','Beza Cd'] and 'role' not in r[1] and c('GET','/api/student/dashboard.php')[0] in(401,403)
+    w=signin(n,'wrong1234'); assert w[0]==401 and 'Abel' not in json.dumps(w[1])
+    return signin(n,user_id=other)[0]==401 and signin(n,'wrong1234',user_id=a)[0]==401 and signin(n,user_id=b)[1].get('role')=='student'
+@t('an archived sibling is not offered at sign-in')
+def _():
+    n=phone(); a=mkp(n,first='Abel')[1]; mkp(n,first='Beza'); A('DELETE','/api/admin/users/',{'id':a}); r=signin(n); return r[0]==200 and r[1].get('role')=='student'
+@t('edit a student who has no email; same name and phone is refused')
+def _():
+    n=phone(); i=mkp(n)[1]; r=A('PUT','/api/admin/users/',{'id':i,'email':'','first_name':'New','last_name':'Cd','phone':'0'+n}); return r[0]==200 and mkp(n,first='New')[0]==409 and q1(f'select email is null from users where id={i}')=='1'
+@t('a student with no phone and no email still gets a record')
+def _(): return mkp('',first='No'+U)[0]==201 and mkp('123',first='Bad'+U)[0]==422
+@t('a parent or teacher needs a phone or an email, and an edit cannot remove both')
+def _():
+    n=phone(); assert mkp('',role='teacher')[0]==422 and A('POST','/api/admin/parents/',{'full_name':'P Q'})[0]==422
+    r=A('POST','/api/admin/parents/',{'full_name':'P Q','phone':n,'password':'pw123456'}); i=r[1]['id']; p=int(q1(f'select id from people where user_id={i}'))
+    return r[0]==201 and signin(n)[1].get('role')=='parent' and A('PUT','/api/admin/parents/',{'id':i,'email':'','full_name':'P R','phone':n})[0]==200 and A('PUT','/api/admin/parents/',{'id':i,'phone':''})[0]==422 and A('PUT','/api/admin/people/',{'id':p,'phone':''})[0]==422 and q1(f'select phone from people where id={p}')==n
+@t('clearing a phone with null, or a role change, cannot break the sign-in rule')
+def _():
+    i=mkp(phone(),role='teacher')[1]; p=int(q1(f'select id from people where user_id={i}'))
+    return A('PUT','/api/admin/users/',{'id':i,'phone':None})[0]==422 and A('PUT','/api/admin/people/login.php',{'person_id':p,'role':'admin'})[0]==422 and A('PUT','/api/admin/people/login.php',{'person_id':p,'role':'staff'})[0]==200
+@t('an admin needs an email')
+def _(): return mkp(phone(),role='admin')[0]==422
+@t('grant a login with only the phone on record')
+def _():
+    n=phone(); p=A('POST','/api/admin/people/',{'first_name':'G','last_name':'T','phone':'0'+n})[1]['id']; r=A('POST','/api/admin/people/login.php',{'person_id':p,'role':'staff','password':'pw123456'}); x=A('POST','/api/admin/people/',{'first_name':'G','last_name':'U'})[1]['id']
+    return r[0]==201 and signin(n)[1].get('role')=='staff' and A('POST','/api/admin/people/login.php',{'person_id':x,'role':'staff'})[0]==422
+@t('CSV import without emails; importing the same file twice adds nobody')
+def _():
+    n=phone(); b='xx'; body=f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="a.csv"\r\nContent-Type: text/csv\r\n\r\nfirst_name,last_name,phone\nCsv{U},One,0{n}\nCsv{U},Two,\n\r\n--{b}--\r\n'.encode()
+    go=lambda: json.loads(A.o.open(urllib.request.Request(B+'/api/admin/import/students.php',data=body,headers={'Content-Type':f'multipart/form-data; boundary={b}','X-CSRF-Token':A.t})).read())
+    x,y=go(),go(); return (x['created_count'],y['created_count'],y['skipped_count'])==(2,0,2) and signin(n,x['created'][0]['password'])[1].get('role')=='student'
+@t('phone sign-in is slowed down after repeated failures, whatever the format')
+def _():
+    n=phone(); return any(signin(x,'bad')[0]==429 for x in ('0'+n,'+251'+n,n)*4)
 print(f'\n{sum(R)} pass, {len(R)-sum(R)} fail')
 sys.exit(0 if all(R) else 1)

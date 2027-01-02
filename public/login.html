@@ -126,8 +126,8 @@
           <!-- Form -->
           <form id="loginForm" class="space-y-5" novalidate>
             <div>
-              <label for="email" class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Email address" data-am="ኢሜይል አድራሻ">Email address</label>
-              <input id="email" name="email" type="email" autocomplete="email" required class="input-field" placeholder="name@example.com" />
+              <label for="email" class="block text-[11px] font-semibold uppercase tracking-widestest text-ink-soft mb-2" data-en="Phone or email" data-am="ስልክ ቁጥር ወይም ኢሜይል">Phone or email</label>
+              <input id="email" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required class="input-field" placeholder="+2519 11 22 33 44" />
             </div>
 
             <div>
@@ -145,6 +145,14 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </form>
+
+          <!-- Shown when family members share one phone and one password -->
+          <div id="whoBox" class="hidden">
+            <h2 id="whoTitle" tabindex="-1" class="font-display text-2xl text-primary mb-2" data-en="Who is signing in?" data-am="ማን ነው የሚገባው?">Who is signing in?</h2>
+            <p class="text-sm text-ink-soft mb-5" data-en="This phone is used by more than one person. Choose your name." data-am="በዚህ ስልክ ቁጥር ከአንድ በላይ ሰው ይጠቀማል። እባክዎ ስምዎን ይምረጡ።">This phone is used by more than one person. Choose your name.</p>
+            <div id="whoList" class="space-y-3"></div>
+            <button type="button" id="whoBack" class="mt-4 min-h-[48px] text-sm font-semibold text-primary" data-en="Back" data-am="ተመለስ">Back</button>
+          </div>
         </div>
       </div>
 
@@ -194,34 +202,57 @@
     // Login submission
     var msg = document.getElementById('loginMsg');
     var btn = document.getElementById('submitBtn');
-    document.getElementById('loginForm').addEventListener('submit', async function (e) {
-      e.preventDefault();
+    var form = document.getElementById('loginForm'), whoBox = document.getElementById('whoBox'), whoList = document.getElementById('whoList');
+    var ROLE = { student: ['Student', 'ተማሪ'], parent: ['Parent', 'ወላጅ'], teacher: ['Teacher', 'መምህር'], staff: ['Staff', 'ሠራተኛ'], admin: ['Admin', 'አስተዳዳሪ'] };
+    function say(en, am) { return document.documentElement.lang === 'am' ? am : en; }
+    function showWho(on) { whoBox.classList.toggle('hidden', !on); form.classList.toggle('hidden', on); }
+
+    async function signIn(userId) {
       msg.classList.add('hidden');
       btn.disabled = true;
       try {
-        var email = document.getElementById('email').value.trim();
+        var login = document.getElementById('email').value.trim();
         var password = document.getElementById('password').value;
+        if (!login || !password) throw new Error(say('Write your phone or email, and your password.', 'እባክዎ ስልክ ቁጥርዎን ወይም ኢሜይልዎን፣ እንዲሁም የይለፍ ቃልዎን ያስገቡ።'));
         var res = await fetch('/api/auth/login.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email, password: password })
+          body: JSON.stringify({ login: login, password: password, user_id: userId })
         });
         var data = await res.json();
+        if (res.status === 401) throw new Error(say('The phone, email or password is not right. Check it and try again.', 'ስልክ ቁጥሩ፣ ኢሜይሉ ወይም የይለፍ ቃሉ ትክክል አይደለም። አረጋግጠው እንደገና ይሞክሩ።'));
         if (!res.ok) throw new Error(data.error || 'Sign-in failed');
+        if (data.choose) {
+          whoList.replaceChildren.apply(whoList, data.choose.map(function (p) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'w-full min-h-[56px] px-4 text-left rounded border border-outline-soft bg-white font-semibold text-ink hover:border-primary';
+            var r = ROLE[p.role] || [p.role, p.role];
+            b.textContent = p.name + ' · ' + say(r[0], r[1]);
+            b.addEventListener('click', function () { signIn(p.user_id); });
+            return b;
+          }));
+          showWho(true);
+          document.getElementById('whoTitle').focus();
+          btn.disabled = false;
+          return;
+        }
         try { sessionStorage.setItem('csrf_token', data.csrf_token); } catch (e) {}
-        var dest = data.next ? data.next
+        window.location.href = data.next ? data.next
                  : data.role === 'admin' ? '/admin/index.php'
                  : data.role === 'staff' ? '/staff/index.php'
                  : data.role === 'teacher' ? '/teacher/index.php'
                  : data.role === 'parent' ? '/parent/index.php'
                  : '/student/index.php';
-        window.location.href = dest;
       } catch (err) {
+        showWho(false);
         msg.textContent = err.message;
         msg.classList.remove('hidden');
         btn.disabled = false;
       }
-    });
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); signIn(0); });
+    document.getElementById('whoBack').addEventListener('click', function () { showWho(false); });
   </script>
 </body>
 </html>

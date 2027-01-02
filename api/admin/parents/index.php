@@ -95,12 +95,7 @@ if ($method === 'PUT') {
         if (!$u->fetch()) { $pdo->rollBack(); Response::error('Parent not found', 404); }
 
         if (isset($input['email'])) {
-            $email = trim((string)$input['email']);
-            if ($email === '') { $pdo->rollBack(); Response::error('email cannot be empty', 422); }
-            $du = $pdo->prepare('SELECT id FROM users WHERE email=? AND id<>? LIMIT 1');
-            $du->execute([$email, $id]);
-            if ($du->fetch()) { $pdo->rollBack(); Response::error('Email already in use', 409); }
-            $pdo->prepare('UPDATE users SET email=? WHERE id=?')->execute([$email, $id]);
+            $pdo->prepare('UPDATE users SET email=? WHERE id=?')->execute([clean_login_email($pdo, (string)$input['email'], $id), $id]);
         }
         if (!empty($input['password'])) {
             $hash = password_hash((string)$input['password'], PASSWORD_DEFAULT);
@@ -130,9 +125,13 @@ if ($method === 'PUT') {
                     ->execute([$id, $first !== '' ? $first : 'Parent', $last, $phone]);
             }
         }
+        if (isset($input['email']) || isset($input['phone'])) assert_user_can_sign_in($pdo, $id);
         $pdo->commit();
         \App\Audit::log('parent.update', 'user', $id);
         Response::json(['ok' => true]);
+    } catch (PersonAccountError $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        Response::error($e->getMessage(), $e->status);
     } catch (\Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         Response::error('Failed to update parent', 500);

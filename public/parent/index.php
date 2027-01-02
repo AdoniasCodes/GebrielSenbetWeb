@@ -10,7 +10,7 @@ if (($_SESSION['role_name'] ?? null) !== 'parent') {
 }
 $year = date('Y');
 $email = $_SESSION['user_email'] ?? '';
-$initials = strtoupper(substr($email, 0, 2));
+$initials = mb_strtoupper(mb_substr($email, 0, 2));
 ?><!DOCTYPE html>
 <html lang="am" data-lang="am">
 <head>

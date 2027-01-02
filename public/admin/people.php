@@ -97,10 +97,10 @@ require __DIR__ . '/_partials/page-shell.php';
   </header>
   <div class="p-6">
     <div id="loginExisting" class="hidden mb-4 p-3 bg-surface-low rounded border border-outline-soft/30 text-sm">
-      <p><span data-en="Email" data-am="ኢሜይል">Email</span>: <span id="loginEmail" class="font-medium"></span> · <span data-en="Role" data-am="ሚና">Role</span>: <span id="loginRole" class="font-medium"></span></p>
+      <p><span data-en="Signs in with" data-am="የሚገቡበት">Signs in with</span>: <span id="loginEmail" class="font-medium"></span> · <span data-en="Role" data-am="ሚና">Role</span>: <span id="loginRole" class="font-medium"></span></p>
     </div>
     <form id="loginForm" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-      <div><label class="lbl" data-en="Email" data-am="ኢሜይል">Email</label><input id="lg_email" type="email" class="input-field" /></div>
+      <div><label class="lbl" data-en="Email (optional)" data-am="ኢሜይል (አማራጭ)">Email (optional)</label><input id="lg_email" type="email" class="input-field" /></div>
       <div>
         <label class="lbl" data-en="Role" data-am="ሚና">Role</label>
         <select id="lg_role" class="input-field">
@@ -283,8 +283,8 @@ require __DIR__ . '/_partials/page-shell.php';
       if (st.has_login) {
         loginHas = true;
         v('loginExisting').classList.remove('hidden');
-        v('loginEmail').textContent = st.email; v('loginRole').textContent = st.role;
-        v('lg_email').value = st.email; v('lg_email').disabled = true; v('lg_role').value = st.role;
+        v('loginEmail').textContent = [st.phone, st.email].filter(Boolean).join(' · ') || '-'; v('loginRole').textContent = st.role;
+        v('lg_email').value = st.email || ''; v('lg_email').disabled = true; v('lg_role').value = st.role;
         v('lg_revoke').classList.remove('hidden');
         v('lg_submit').textContent = curLang()==='am'?'ቀይር / የይለፍ ቃል ዳግም አስጀምር':'Update / reset password';
       }
@@ -304,7 +304,6 @@ require __DIR__ . '/_partials/page-shell.php';
         gs.toast(curLang()==='am'?'ተዘምኗል':'Updated','success'); hideLogin(); load();
       } else {
         var email = v('lg_email').value.trim();
-        if (!email) { loginMsg.className='text-sm text-error'; loginMsg.textContent='Email is required.'; return; }
         var b = { person_id: loginPersonId, email: email, role: role };
         if (pw) b.password = pw;
         var res = await gs.api('/api/admin/people/login.php', { method:'POST', body: JSON.stringify(b) });

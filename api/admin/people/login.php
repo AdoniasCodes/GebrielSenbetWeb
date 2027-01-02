@@ -2,8 +2,8 @@
 // api/admin/people/login.php: grant / manage a login account for a person.
 // A person (people row) optionally links to a users row (people.user_id). This
 // lets department heads (role 'staff'), and others, actually sign in.
-// GET    ?person_id=        → { has_login, email, role }
-// POST   { person_id, email, role?, password? }   → creates the login (role default 'staff')
+// GET    ?person_id=        → { has_login, email, phone, role }
+// POST   { person_id, email? (not needed with a phone), role?, password? }   → creates the login (role default 'staff')
 // PUT    { person_id, role?, password? }           → change role / reset password
 // DELETE { person_id }                             → revoke login (archives the user; granting again revives it)
 
@@ -30,7 +30,7 @@ function _role_id(\PDO $pdo, string $name): int {
 }
 function _person(\PDO $pdo, int $id): ?array {
     // user_id is the active login; old_user_id a revoked one that can be revived.
-    $s = $pdo->prepare('SELECT p.id, p.first_name, p.last_name, u.id AS user_id, p.user_id AS old_user_id
+    $s = $pdo->prepare('SELECT p.id, p.first_name, p.last_name, p.phone, u.id AS user_id, p.user_id AS old_user_id
                           FROM people p LEFT JOIN users u ON u.id = p.user_id AND u.is_archived = 0
                          WHERE p.id=? AND p.is_archived=0');
     $s->execute([$id]);
@@ -46,7 +46,7 @@ if ($method === 'GET') {
     $u = $pdo->prepare('SELECT u.email, r.name AS role FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=? AND u.is_archived=0');
     $u->execute([(int)$p['user_id']]);
     $row = $u->fetch();
-    Response::json(['has_login' => (bool)$row, 'email' => $row['email'] ?? null, 'role' => $row['role'] ?? null]);
+    Response::json(['has_login' => (bool)$row, 'email' => $row['email'] ?? null, 'phone' => $p['phone'], 'role' => $row['role'] ?? null]);
 }
 
 if ($method === 'POST') {
@@ -54,19 +54,20 @@ if ($method === 'POST') {
     $personId = (int)($in['person_id'] ?? 0);
     $email = trim((string)($in['email'] ?? ''));
     $role  = trim((string)($in['role'] ?? 'staff'));
-    if ($personId <= 0 || $email === '') Response::error('person_id and email are required', 422);
+    if ($personId <= 0) Response::error('person_id is required', 422);
     if (!in_array($role, GRANTABLE_ROLES, true)) Response::error('Invalid role', 422);
     $p = _person($pdo, $personId);
     if (!$p) Response::error('Person not found', 404);
     if ($p['user_id']) Response::error('This person already has a login', 409);
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) Response::error('That email address is not valid', 422);
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) Response::error('That email address is not valid', 422);
+    try { assert_can_sign_in($role, $email ?: null, (string)$p['phone']); } catch (PersonAccountError $e) { Response::error($e->getMessage(), $e->status); }
     if (!empty($in['password']) && strlen((string)$in['password']) < 8) Response::error('Password must be at least 8 characters', 422);
     $password = isset($in['password']) && $in['password'] !== '' ? (string)$in['password'] : Password::generate(12);
 
     try {
         $pdo->beginTransaction();
         $dup = $pdo->prepare('SELECT u.id, u.is_archived, p.id AS person_id FROM users u LEFT JOIN people p ON p.user_id = u.id WHERE u.email=? LIMIT 1');
-        $dup->execute([$email]);
+        $dup->execute([$email ?: null]);
         $other = $dup->fetch() ?: null;
         if ($other && ((int)$other['is_archived'] === 0 || ($other['person_id'] !== null && (int)$other['person_id'] !== $personId))) {
             throw new PersonAccountError('Email already in use', 409);
@@ -76,9 +77,9 @@ if ($method === 'POST') {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         if ($uid) {
             $pdo->prepare('UPDATE users SET email=?, password_hash=?, role_id=?, is_archived=0, archived_at=NULL WHERE id=?')
-                ->execute([$email, $hash, _role_id($pdo, $role), $uid]);
+                ->execute([$email ?: null, $hash, _role_id($pdo, $role), $uid]);
         } else {
-            $pdo->prepare('INSERT INTO users (email, password_hash, role_id) VALUES (?,?,?)')->execute([$email, $hash, _role_id($pdo, $role)]);
+            $pdo->prepare('INSERT INTO users (email, password_hash, role_id) VALUES (?,?,?)')->execute([$email ?: null, $hash, _role_id($pdo, $role)]);
             $uid = (int)$pdo->lastInsertId();
         }
         $pdo->prepare('UPDATE people SET user_id=? WHERE id=?')->execute([$uid, $personId]);
@@ -107,10 +108,11 @@ if ($method === 'PUT') {
     if (isset($in['role'])) {
         $role = trim((string)$in['role']);
         if (!in_array($role, GRANTABLE_ROLES, true)) Response::error('Invalid role', 422);
-        $was = $pdo->prepare('SELECT r.name FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=?');
+        $was = $pdo->prepare('SELECT r.name, u.email FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=?');
         $was->execute([$uid]);
-        if ($was->fetchColumn() !== $role) {
-            try { assert_login_removable($pdo, $uid); } catch (PersonAccountError $e) { Response::error($e->getMessage(), $e->status); }
+        $old = $was->fetch();
+        if ($old['name'] !== $role) {
+            try { assert_login_removable($pdo, $uid); assert_can_sign_in($role, $old['email'], (string)$p['phone']); } catch (PersonAccountError $e) { Response::error($e->getMessage(), $e->status); }
         }
         $fields[] = 'role_id=?'; $params[] = _role_id($pdo, $role);
     }

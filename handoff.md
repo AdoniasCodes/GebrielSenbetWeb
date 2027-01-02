@@ -14,16 +14,21 @@ Older state: `archive/handoff-2026-12.md`, `archive/handoff-archive-2026-07.md`.
 - **QR attendance:** teacher portal > Attendance > "Take attendance with QR". The code changes
   every 30 seconds. Students scan with the phone camera, which opens `/checkin.php`; signing
   in first is fine. "Finish" marks everyone else absent. A mark a teacher made is never replaced.
-- Checks: `scripts/test_behaviour.py` 60/60 on MySQL 9.6 and MariaDB 10.11.20; page sweep clean;
+- **Phone sign-in:** login takes a phone or an email. Email is optional for everyone but admins.
+  A phone can belong to several people: the password decides, and if two match the page asks for
+  the name. Numbers are compared by their last 9 digits (`phone_key()` in
+  `api/person_accounts_lib.php`). Needs migration 037.
+- Checks: `scripts/test_behaviour.py` 72/72 on MySQL 9.6 and MariaDB 10.11.20; page sweep clean;
   every file parses on PHP 8.1.34.
 
 ## Next up
 
 1. Eyoel: try QR attendance once with two real phones on the live site.
-2. App, step 1 of the plan: Eyoel picks a student home screen (A, B or C) in
-   `/Users/eyoel/vibecoding/guides/gebriel-app-home-screens.html`. One screen at a time. No app
-   code yet; the sign-in also waits for the answer on whether students have email.
-   Attendance is worded differently in Amharic on the student and teacher pages: agree on one word.
+2. App, step 1 of the plan: Eyoel picked home screen **B (classes first)** and **phone sign-in**
+   (students have no email). Waiting for an OK on the sign-in screen:
+   `/Users/eyoel/vibecoding/guides/gebriel-app-sign-in.html`. Next drawing: the class page.
+   One screen at a time, no app code yet. Attendance is worded differently in Amharic on the
+   student and teacher pages: agree on one word.
 3. Remaining server steps are in the private guide (workspace `guides/`).
 
 ## Left to build
